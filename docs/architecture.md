@@ -119,7 +119,7 @@ Allowing only `python program.py` is not enough on its own. It limits which comm
 
 ### What the Dockerfile builds
 
-[`src/tprm/Dockerfile`](../src/tprm/Dockerfile) builds the **Hosted Agent image that Foundry runs in each session sandbox**. Foundry creates that outer sandbox and mounts the session volume. The image supplies the Python adapter, the Claude Agent SDK with its bundled Claude Code CLI, and `bubblewrap` for the inner sandbox. This is the [protected container path](deployment.md#generated-code-deployment); the code-deploy path does not use this image and refuses assessments.
+[`src/tprm/Dockerfile`](../src/tprm/Dockerfile) builds the **Hosted Agent image that Foundry runs in each session sandbox**. Foundry creates that outer sandbox and mounts the session volume. The image supplies the Python adapter, the Claude Agent SDK with its bundled Claude Code CLI, and `bubblewrap` for the inner sandbox. [README step 5](../README.md#5-deploy-to-foundry) builds and deploys it.
 
 **Claude Code is not installed per session.** The CLI ships inside the `claude-agent-sdk` package, pinned in [`requirements.txt`](../src/tprm/requirements.txt). It is installed once, when the image is built, by this line:
 

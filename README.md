@@ -65,7 +65,7 @@ Copy-Item .env.example .env
 
 ### Settings
 
-Open `.env` and replace every `<placeholder>`. This one file in the repository root is the only place for settings. You do **not** need to create a `.azure` folder. Git ignores `.env`.
+Open `.env` and replace every `<placeholder>`. This one file in the repository root is the only place for settings. Git ignores it.
 
 | Setting | Format | Needed for |
 |---|---|---|
@@ -204,7 +204,7 @@ A pasted questionnaire returns `Dynamic execution is not enabled` locally. That 
 
 ## 5. Deploy to Foundry
 
-Full assessments run only in a **protected container**: all outbound traffic is blocked except an allow-list, and the generated code never sees real tokens. (`azd deploy` with the included `azure.yaml` does **not** set this up.)
+Full assessments run only in a **protected container**: all outbound traffic is blocked except an allow-list, and the generated code never sees real tokens.
 
 ### Run the deployment script
 
@@ -261,8 +261,7 @@ If your registry uses repository-level (ABAC) permissions, use the role `Contain
 **This is the container image your hosted Foundry agent is based on.** Each agent session runs in a container started from it.
 
 - [`src\tprm\Dockerfile`](src/tprm/Dockerfile) defines what is **inside** the image: Python, the sandbox tools and the agent code.
-- **CPU and memory are not part of the image.** They are set when the agent is registered in [5.4](#54-register-the-hosted-agent) (`cpu = '1'; memory = '2Gi'`). To change them, edit that line, or the same line in `scripts\deploy.ps1`.
-- **`azure.yaml` is not used in this deployment.** Neither the Dockerfile, the script nor these steps read it. Only the `azd deploy` command does, for a [limited code-only deployment](docs/deployment.md) that has no container image and cannot run assessments. Changing its `cpu` or `memory` has no effect on the agent you deploy here.
+- **CPU and memory are not part of the image.** They are set when the agent is registered in [5.4](#54-register-the-hosted-agent) (`cpu = '1'; memory = '2Gi'`). To change them, edit that line, or the same line in `scripts\deploy.ps1`.
 
 The build runs in Azure, so Docker is not needed on your machine.
 
