@@ -200,3 +200,8 @@ The adapter gives up step-by-step control, not all control. It decides which too
 Microsoft's *Foundry hosted agents: run coding harnesses like OpenCode and Pi* establishes the reference pattern. Verify binary startup, inference routing and Entra permissions, workspace/config isolation after stop/resume, policy search with the hosted identity, MCP access and session-file compatibility. Do not use the source demo's API/password fallbacks or publish sensitive reports to the demo viewer.
 
 `evals\reference_scorer\risk.py` is an offline reference for the reviewed demo policy. Only tests use it; neither the agent nor the judge calls it, and it is not deployed. Compare generated decisions against fixed policy fixtures and use the Foundry judge rubric to evaluate the quality of the cited decision justification. Host-side schema checks are not a substitute for either of those independent evaluations.
+
+## References
+
+- Hosting the Claude Agent SDK in your own compute environment: [Hosting the Agent SDK — Claude Code Docs](https://code.claude.com/docs/en/agent-sdk/hosting#the-subprocess-model)
+- Hosted agents in Microsoft Foundry: [Hosted agents in Foundry Agent Service — Microsoft Learn](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)
