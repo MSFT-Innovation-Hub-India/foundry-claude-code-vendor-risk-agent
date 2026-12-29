@@ -1,0 +1,63 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Validate TPRM debug ports",
+      "type": "aitk",
+      "command": "debug-check-prerequisites",
+      "args": {"portOccupancy": [5679, 8088]}
+    },
+    {
+      "label": "Run TPRM Responses server",
+      "type": "process",
+      "command": "${workspaceFolder}/src/tprm/.venv/Scripts/python.exe",
+      "linux": {"command": "${workspaceFolder}/src/tprm/.venv/bin/python"},
+      "osx": {"command": "${workspaceFolder}/src/tprm/.venv/bin/python"},
+      "args": ["-m", "debugpy", "--listen", "127.0.0.1:5679", "main.py"],
+      "options": {
+        "cwd": "${workspaceFolder}/src/tprm",
+        "env": {
+          "TPRM_LOCAL_ROOT": "${workspaceFolder}/.local-session",
+          "TPRM_MCP_AUTH": "anonymous"
+        }
+      },
+      "dependsOn": ["Validate TPRM debug ports"],
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": {"regexp": "^([^:]+):(\\d+): (.*)$", "file": 1, "line": 2, "message": 3},
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Application startup complete|[Rr]unning on|Started server process"
+        }
+      }
+    },
+    {
+      "label": "Open TPRM Agent Inspector",
+      "type": "shell",
+      "command": "echo '${input:openTprmInspector}'",
+      "presentation": {"reveal": "never"},
+      "dependsOn": ["Run TPRM Responses server"]
+    },
+    {
+      "label": "Stop TPRM debug task",
+      "type": "shell",
+      "command": "echo ${input:terminateTprm}",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "openTprmInspector",
+      "type": "command",
+      "command": "ai-mlstudio.openTestTool",
+      "args": {"triggeredFrom": "tasks", "port": 8088}
+    },
+    {
+      "id": "terminateTprm",
+      "type": "command",
+      "command": "workbench.action.tasks.terminate",
+      "args": "terminateAll"
+    }
+  ]
+}

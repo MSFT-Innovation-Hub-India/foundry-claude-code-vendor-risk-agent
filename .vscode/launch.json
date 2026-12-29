@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug local TPRM Hosted Agent",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {"host": "127.0.0.1", "port": 5679},
+      "preLaunchTask": "Open TPRM Agent Inspector",
+      "postDebugTask": "Stop TPRM debug task"
+    }
+  ]
+}

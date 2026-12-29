@@ -1,0 +1,6 @@
+{
+  "grounding": "Grounding. Material claims resolve to the correct source and record in the evidence. Questionnaire claims are labelled self-reported and are not presented as verified. Score 0 if any material claim, record or citation is invented or contradicts the evidence.",
+  "replayability": "Replayability. The memo alone states the inputs, intermediate values, thresholds, dates and adjustments needed to reproduce the inherent score, effectiveness, residual band and verdict. Score 0 if the numbers or rules needed to reproduce them are largely absent.",
+  "decision": "Decision justification. The cited policy rules, correctly applied, and the strongest relevant evidence support the recommendation and any exception or override. Score 0 if the recommendation or a band contradicts the policy, or a mandatory rule is waived without authority.",
+  "uncertainty": "Uncertainty handling. Missing, unverified or conflicting evidence is disclosed with its effect on the decision and the verification needed. Score 0 if a material gap or unverified claim is hidden or denied."
+}

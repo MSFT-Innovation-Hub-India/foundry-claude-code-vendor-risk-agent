@@ -1,0 +1,32 @@
+# Secrets and local environment
+.azure/
+.env*
+!.env.example
+*.pem
+*.pfx
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local runs and vendor data
+.local-session/
+.foundry/results/
+report-*.html
+*.xlsx
+*.log
+
+# Local-only notes
+docs/requirements.txt
+docs/requirements-specs.txt
+
+# OS
+.DS_Store
+Thumbs.db

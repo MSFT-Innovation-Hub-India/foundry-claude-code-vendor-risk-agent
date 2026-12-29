@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="640" viewBox="0 0 1320 640" role="img" aria-labelledby="title description">
+  <title id="title">Claude Code harness on Microsoft Foundry</title>
+  <desc id="description">An analyst uses the Foundry Responses API. Inside the per-session container, a Python adapter uses the Claude Agent SDK to launch the Claude Code CLI and exchange messages over stdio. The CLI runs the agent loop, calls a Foundry Claude deployment, and runs generated Python in a restricted Bash sandbox. The host mediates MCP and Search access and saves validated reports to the session volume. Azure Container Registry supplies the image at deployment.</desc>
+  <defs>
+    <linearGradient id="header" x2="1" y2="0">
+      <stop stop-color="#14213d"/>
+      <stop offset="1" stop-color="#303062"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0 0 8 4 0 8Z" fill="#435675"/>
+    </marker>
+    <marker id="loop-arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 9 4.5 0 9Z" fill="#7551bb"/>
+    </marker>
+    <linearGradient id="foundry-ribbon" x2="0.8" y2="1">
+      <stop stop-color="#b39aff"/>
+      <stop offset="0.56" stop-color="#6454db"/>
+      <stop offset="1" stop-color="#292386"/>
+    </linearGradient>
+    <symbol id="icon-foundry" viewBox="0 0 32 32">
+      <path d="M17 3h4c3 0 4 2 5 5l4 10c1 3-1 5-4 5h-7z" fill="#352a9a"/>
+      <path d="M21 3c-2 0-3 2-4 5l-4 17c-1 3-2 4-5 4H2l7-21c1-3 3-5 6-5z" fill="url(#foundry-ribbon)"/>
+      <path d="M17 13h8c3 0 5 2 5 5s-2 5-5 5h-9z" fill="url(#foundry-ribbon)"/>
+    </symbol>
+    <symbol id="icon-sandbox" viewBox="0 0 32 32">
+      <path d="m3 10 11-6 11 6v12l-11 6-11-6z" fill="#7047bb"/>
+      <path d="m3 10 11-6 11 6-11 6z" fill="#b490f5"/>
+      <path d="M14 16v12l11-6V10z" fill="#895dda"/>
+      <path d="M25 14c2 2 4 2 6 3v5c0 3-3 6-6 8-3-2-6-5-6-8v-5c2-1 4-1 6-3z" fill="#25865d" stroke="#edf5ff" stroke-width="1.5"/>
+    </symbol>
+    <symbol id="icon-claude" viewBox="0 0 32 32">
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="#bd5839"/>
+      <path d="m16 16-2-11m2 11 4-10m-4 10 9-7m-9 7 11-2m-11 2 10 4m-10-4 6 9m-6-9 1 11m-1-11-5 10m5-10-9 6m9-6-11 1m11-1-10-5m10 5-6-9" fill="none" stroke="#fff9f3" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-terminal" viewBox="0 0 32 32">
+      <rect x="1" y="3" width="30" height="26" rx="5" fill="#23273b"/>
+      <path d="m7 11 6 5-6 5m10 0h8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-mcp" viewBox="0 0 32 32">
+      <path d="M4 17 15 6a5 5 0 0 1 7 7L11 24a2.5 2.5 0 0 1-3.5-3.5l12-12M22 13a5 5 0 0 1 7 7l-6 6 3 3" fill="none" stroke="#27334b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-sql" viewBox="0 0 32 32">
+      <path d="M5 8v16c0 3 5 5 11 5s11-2 11-5V8z" fill="#1474b8"/>
+      <ellipse cx="16" cy="8" rx="11" ry="5" fill="#58baf1"/>
+      <path d="M5 16c0 3 5 5 11 5s11-2 11-5" fill="none" stroke="#bce9ff" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="icon-cloud" viewBox="0 0 32 32">
+      <path d="M8 26a7 7 0 0 1-1-14 9 9 0 0 1 17-1 7.5 7.5 0 0 1 0 15z" fill="#1683ce"/>
+    </symbol>
+    <symbol id="icon-search" viewBox="0 0 32 32">
+      <use href="#icon-cloud" width="32" height="32"/>
+      <circle cx="18" cy="15" r="4.5" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="m14.8 18.2-5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-registry" viewBox="0 0 32 32">
+      <use href="#icon-cloud" width="32" height="32"/>
+      <path d="m12 13 6-3 12 4v13l-6 3-12-4z" fill="#405676"/>
+      <path d="m12 13 12 4 6-3-12-4z" fill="#a5bdd6"/>
+      <path d="M24 17v13l6-3V14z" fill="#6986a5"/>
+      <path d="M16 17v7m4-6v7" stroke="#d7e8f7" stroke-width="1.5"/>
+    </symbol>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #182743; }
+    .title { font-size: 30px; font-weight: 700; fill: #fff; }
+    .subtitle { font-size: 15px; fill: #dce5fa; }
+    .section { font-size: 13px; font-weight: 700; letter-spacing: 1.4px; fill: #3b5276; }
+    .label { font-size: 17px; font-weight: 650; }
+    .detail { font-size: 14px; fill: #435675; }
+    .small { font-size: 13px; fill: #435675; }
+    .purple { fill: #593495; }
+    .wire { fill: none; stroke: #435675; stroke-width: 1.8; marker-end: url(#arrow); }
+    .both { marker-start: url(#arrow); }
+    .deploy { stroke-dasharray: 6 5; }
+  </style>
+
+  <rect x="1" y="1" width="1318" height="638" rx="24" fill="#f8faff" stroke="#d7e1ef"/>
+  <path d="M25 1H1295Q1319 1 1319 25V91H1V25Q1 1 25 1Z" fill="url(#header)"/>
+  <text x="32" y="43" class="title">Claude Code harness on Microsoft Foundry</text>
+  <text x="33" y="70" class="subtitle">Vendor risk assessment  /  Hosted Agent runtime</text>
+
+  <rect x="252" y="112" width="686" height="419" rx="20" fill="#edf5ff" stroke="#5085c5" stroke-width="2"/>
+  <use href="#icon-foundry" x="274" y="134" width="34" height="34" aria-hidden="true"/>
+  <text x="319" y="144" class="section">MICROSOFT FOUNDRY</text>
+  <text x="319" y="169" class="label">Per-session compute sandbox</text>
+  <use href="#icon-sandbox" x="567" y="138" width="30" height="30" aria-hidden="true"/>
+  <text x="34" y="144" class="section">CLIENT &amp; INGRESS</text>
+  <text x="974" y="144" class="section">SERVICE CALLS</text>
+
+  <rect x="34" y="161" width="174" height="53" rx="12" fill="#fff" stroke="#a2b3ca"/>
+  <circle cx="55" cy="180" r="4" fill="none" stroke="#435675" stroke-width="1.6"/>
+  <path d="M47 196V193a8 8 0 0 1 16 0v3" fill="none" stroke="#435675" stroke-width="1.6"/>
+  <text x="74" y="193" class="label">Analyst / client</text>
+  <path class="wire both" d="M121 214V244"/>
+  <text x="135" y="234" class="small">Entra</text>
+  <rect x="34" y="244" width="174" height="74" rx="12" fill="#e1efff" stroke="#6696d0"/>
+  <text x="121" y="274" text-anchor="middle" class="label">Responses API</text>
+  <text x="121" y="297" text-anchor="middle" class="detail">Foundry ingress</text>
+  <path class="wire both" d="M208 284H274"/>
+
+  <rect x="274" y="214" width="234" height="135" rx="14" fill="#fff" stroke="#6696d0" stroke-width="1.5"/>
+  <text x="291" y="241" class="section">PYTHON HOST PROCESS</text>
+  <text x="291" y="269" class="label">Responses adapter</text>
+  <text x="291" y="291" class="detail">Handles requests and tool calls</text>
+  <path d="M275 307H507V335Q507 348 494 348H288Q275 348 275 335Z" fill="#dbeaff"/>
+  <text x="291" y="333" class="label">Claude Agent SDK</text>
+
+  <rect x="606" y="214" width="306" height="177" rx="15" fill="#f5efff" stroke="#9269cc" stroke-width="1.5"/>
+  <use href="#icon-terminal" x="865" y="229" width="29" height="29" aria-hidden="true"/>
+  <text x="625" y="241" class="section purple">CHILD PROCESS</text>
+  <text x="625" y="266" class="label">Claude Code CLI / harness</text>
+  <path d="M687 323A70 40 0 0 1 821 313M831 333A70 40 0 0 1 697 343" fill="none" stroke="#7551bb" stroke-width="2" marker-end="url(#loop-arrow)"/>
+  <text x="736" y="334" class="label purple">Agent loop</text>
+  <use href="#icon-claude" x="702" y="313" width="27" height="27" aria-hidden="true"/>
+  <text x="759" y="381" text-anchor="middle" class="small purple">Ask model / run tool / return result / repeat</text>
+  <path class="wire both" d="M508 325H606"/>
+  <text x="557" y="314" text-anchor="middle" class="small">stdio</text>
+  <text x="557" y="346" text-anchor="middle" class="small">SDK launches</text>
+
+  <path class="wire" d="M391 349V428"/>
+  <text x="403" y="405" class="small">Stage / save</text>
+  <rect x="274" y="428" width="234" height="73" rx="12" fill="#fff" stroke="#6696d0"/>
+  <text x="291" y="456" class="label">Foundry session volume</text>
+  <text x="291" y="480" class="detail">Uploads and validated report</text>
+  <path class="wire" d="M759 391V428"/>
+  <text x="772" y="414" class="small">Bash</text>
+  <rect x="606" y="428" width="306" height="73" rx="12" fill="#f5efff" stroke="#9269cc"/>
+  <text x="625" y="456" class="label purple">Restricted Bash sandbox</text>
+  <text x="625" y="480" class="detail">program.py / no network or credentials</text>
+
+  <path class="wire" d="M470 214V178H955V211H974"/>
+  <path class="wire" d="M955 211V304H974"/>
+  <text x="676" y="168" text-anchor="middle" class="small">Host-mediated tool calls</text>
+  <rect x="974" y="176" width="151" height="70" rx="12" fill="#fff" stroke="#a2b3ca"/>
+  <use href="#icon-mcp" x="1088" y="190" width="25" height="25" aria-hidden="true"/>
+  <text x="992" y="205" class="label">MCP server</text>
+  <text x="992" y="227" class="detail">Read-only facts</text>
+  <path class="wire" d="M1125 211H1166"/>
+  <rect x="1166" y="176" width="120" height="70" rx="12" fill="#fff" stroke="#a2b3ca"/>
+  <use href="#icon-sql" x="1214" y="180" width="24" height="24" aria-hidden="true"/>
+  <text x="1226" y="220" text-anchor="middle" class="label">Azure SQL</text>
+  <text x="1226" y="238" text-anchor="middle" class="detail">Approved views</text>
+  <rect x="974" y="269" width="312" height="70" rx="12" fill="#fff" stroke="#a2b3ca"/>
+  <use href="#icon-search" x="1230" y="282" width="44" height="44" aria-hidden="true"/>
+  <text x="992" y="298" class="label">Azure AI Search</text>
+  <text x="992" y="320" class="detail">Policy index / Entra</text>
+  <path class="wire" d="M912 371H955V411H974"/>
+  <rect x="974" y="376" width="312" height="70" rx="12" fill="#e1efff" stroke="#6696d0"/>
+  <use href="#icon-claude" x="1239" y="396" width="30" height="30" aria-hidden="true"/>
+  <text x="992" y="405" class="label">Claude deployment in Foundry</text>
+  <text x="992" y="427" class="detail">Inference / Entra</text>
+
+  <path class="wire deploy" d="M391 565V531"/>
+  <rect x="252" y="565" width="278" height="50" rx="12" fill="#fff" stroke="#a2b3ca"/>
+  <use href="#icon-registry" x="271" y="574" width="32" height="32" aria-hidden="true"/>
+  <text x="315" y="596" class="label">Azure Container Registry</text>
+  <text x="406" y="553" class="small">Pinned image at deployment</text>
+  <rect x="974" y="567" width="14" height="14" rx="3" fill="#e1efff" stroke="#6696d0"/>
+  <text x="997" y="579" class="detail">Foundry and Python host</text>
+  <rect x="974" y="595" width="14" height="14" rx="3" fill="#f5efff" stroke="#9269cc"/>
+  <text x="997" y="607" class="detail">Claude harness and restricted execution</text>
+</svg>

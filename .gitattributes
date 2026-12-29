@@ -1,0 +1,10 @@
+# Store text with LF in the repository
+* text=auto
+
+# Used inside the Linux image, so keep LF on every checkout
+*.sh text eol=lf
+Dockerfile text eol=lf
+
+*.png binary
+*.jpg binary
+*.xlsx binary

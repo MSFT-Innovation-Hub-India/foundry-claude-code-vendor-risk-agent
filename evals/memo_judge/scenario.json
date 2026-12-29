@@ -1,0 +1,29 @@
+{
+  "description": "Synthetic vendor. No live records. Policy text is a condensed test snapshot.",
+  "assessment_date": "2026-06-30",
+  "policy": [
+    "POL-03 rev 1, mandatory controls: Confidential tier requires D1.1 MFA, D1.3 least privilege, D2.1 encryption in transit, D2.2 encryption at rest, D3.1 incident response plan, D4.1 recovery plan with RTO and RPO, D5.1 signed DPA, D5.3 retention and deletion, D6.1 complete subprocessor list, D7.1 security certification or program. Hard stops apply only to Restricted tier.",
+    "POL-04 rev 1, inherent risk points: tier Public 1, Internal 2, Confidential 3, Restricted 4; criticality Low 1, Medium 2, High 3; annual value under 100000 is 1, 100000 to 300000 is 2, above is 3; processes PII adds 1. Total 3 or less Low, 4 to 6 Medium, 7 to 9 High, 10 or more Critical.",
+    "POL-04 rev 1, effectiveness: average over mandatory controls with Yes 1, Partial 0.5, No or Not evidenced 0. 0.90 or more Strong (residual one band down), 0.70 or more Adequate (no change), 0.50 or more Weak (one band up), otherwise Poor (two bands up).",
+    "POL-05 rev 1, history: a data breach in the last 12 months raises one band; each High or Critical incident in the last 12 months raises one band; an unresolved incident raises one band; two or more availability breaches in 24 months, or one with penalty above 1000 USD, raise one band. Residual is capped at Critical.",
+    "POL-06 rev 1, recommendation: High or Critical residual means Reject. Otherwise Medium residual, or any mandatory control marked No or Not evidenced, means Approve with Conditions. Otherwise Approve."
+  ],
+  "facts": {
+    "profile": {"VendorId": 9001, "VendorName": "Synthetic Payroll Co", "DataClassificationTier": "Confidential", "Criticality": "Medium", "AnnualValueUSD": 125000, "ProcessesPII": true},
+    "incidents": [{"IncidentId": 501, "IncidentDate": "2026-02-10", "ResolvedDate": "2026-02-11", "Severity": "High", "Category": "Outage"}],
+    "breaches": [{"BreachId": 601, "BreachDate": "2026-03-05", "SLAType": "Availability", "TargetValue": "99.9%", "ActualValue": "99.5%", "PenaltyAppliedUSD": 500}],
+    "prior": [{"AssessmentId": 41, "AssessmentDate": "2025-06-30", "ResidualRisk": "Medium", "Recommendation": "ApproveWithConditions"}],
+    "spend": [{"Year": 2025, "SpendUSD": 118000}]
+  },
+  "questionnaire": {
+    "D1.1": {"answer": "Yes", "evidence": "MFA is enforced for every user."},
+    "D1.3": {"answer": "Yes", "evidence": "Access is role based and reviewed quarterly."},
+    "D2.1": {"answer": "Yes", "evidence": "All traffic uses TLS 1.2 or later."},
+    "D2.2": {"answer": "Yes", "evidence": "All stores are encrypted with AES-256."},
+    "D3.1": {"answer": "Yes", "evidence": "We maintain an approved incident response plan."},
+    "D4.1": {"answer": "Partial", "evidence": "A recovery plan exists but the RPO is not yet defined."},
+    "D5.1": {"answer": "Yes", "evidence": "A data processing agreement has been signed."},
+    "D5.3": {"answer": "Yes", "evidence": "Data is deleted 90 days after termination."},
+    "D7.1": {"answer": "Yes", "evidence": "We hold a SOC 2 Type II report."}
+  }
+}

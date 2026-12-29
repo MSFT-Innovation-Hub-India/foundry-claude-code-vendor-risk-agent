@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: tprm-claude-demo
+requiredVersions:
+  azd: '>=1.27.1'
+  extensions:
+    azure.ai.agents: '>=1.0.0-beta.14'
+services:
+  ai-project:
+    host: azure.ai.project
+  tprm-claude:
+    project: src/tprm
+    host: azure.ai.agent
+    kind: hosted
+    name: tprm-claude
+    displayName: TPRM Risk Assessor (Claude Code)
+    description: Assesses vendor questionnaires using Claude Code, sourced risk rules and isolated Foundry session files.
+    uses:
+      - ai-project
+    language: python
+    startupCommand: python main.py
+    protocols:
+      - protocol: responses
+        version: 2.0.0
+    codeConfiguration:
+      runtime: python_3_13
+      entryPoint: main.py
+    sessionConfiguration:
+      idleTimeoutSeconds: 300
+    container:
+      resources:
+        cpu: '1'
+        memory: 2Gi
+    env:
+      PYTHONNOUSERSITE: '1'
+      TPRM_MODEL: ${TPRM_MODEL}
+      TPRM_CLAUDE_EFFORT: ${TPRM_CLAUDE_EFFORT}
+      TPRM_MCP_URL: ${TPRM_MCP_URL}
+      TPRM_MCP_SCOPE: ${TPRM_MCP_SCOPE}
+      TPRM_MCP_AUTH: ${TPRM_MCP_AUTH}
+      TPRM_SEARCH_ENDPOINT: ${TPRM_SEARCH_ENDPOINT}
+      TPRM_SEARCH_INDEX: ${TPRM_SEARCH_INDEX}
+      TPRM_REPORT_HOST: ${TPRM_REPORT_HOST}
+infra:
+  provider: microsoft.foundry
