@@ -2,17 +2,9 @@
 
 Use the existing Foundry project and model deployments. `azure.yaml` describes a Python 3.13 code-deployment path that serves intake and the sandbox marker demo only; it refuses assessments. Assessments require the [protected container path](#generated-code-deployment). Do not run `azd provision` to redeploy either path to this existing project.
 
-| Environment setting | Value |
-|---|---|
-| `AZURE_AI_PROJECT_ID`, `AZURE_AI_PROJECT_ENDPOINT`, `AZURE_TENANT_ID` | Resolve from the selected Foundry project. Keep environment values in ignored `.azure` state. |
-| `TPRM_MODEL` | An existing exact deployment: `claude-sonnet-5` (default) or `claude-opus-5-5`. Publish a new version to switch. |
-| `TPRM_CLAUDE_EFFORT` | Optional Claude reasoning effort (`low`, `medium`, `high`, `xhigh`, or `max`). Unset preserves the SDK default; use an isolated, pinned candidate to measure the latency/quality trade-off before promotion. |
-| `TPRM_AGENT_NAME` | Set to the deployed agent name when it differs from `tprm-claude`, so authenticated download links point to the correct agent. |
-| `TPRM_SEARCH_ENDPOINT`, `TPRM_SEARCH_INDEX` | Azure AI Search HTTPS endpoint and the dedicated pinned policy index name. Grant the hosted identity Search Index Data Reader at index scope. |
-| `TPRM_MCP_URL`, `TPRM_MCP_AUTH`, `TPRM_MCP_SCOPE` | HTTPS endpoint and auth mode: `anonymous` (the current gateway; no scope) or `entra` with its audience scope (default when unset). |
-| `TPRM_REPORT_HOST` | Optional approved Azure Container Apps viewer HTTPS base URL. Empty disables publication. |
+See the [README configuration reference](../README.md#configuration-what-to-set-and-when) for settings, value sources, and defaults. Use an isolated, pinned candidate to measure the latency and quality trade-off before changing `TPRM_CLAUDE_EFFORT`.
 
-Use the hosted agent's own Entra identity. Claude Code calls the account-level Anthropic endpoint, so a project-level grant alone is not sufficient. The verified deployment uses `Foundry User` on the model account only. Grant separate read access to the policy index. The MCP backend's separate managed identity should only read authorized SQL views. Restrict service egress to the configured model, policy, identity, and MCP endpoints. Use a least-privilege invoker role that does not authorize cross-user session administration.
+Use the hosted agent's own Entra identity. Claude Code calls the account-level Anthropic endpoint, so a project-level grant alone is not sufficient. The verified deployment uses `Foundry User` on the model account only. For assessments, grant the hosted identity `Search Index Data Reader` at the policy index scope. The MCP backend's separate managed identity should only read authorized SQL views. Restrict service egress to the configured model, policy, identity, and MCP endpoints. Use a least-privilege invoker role that does not authorize cross-user session administration.
 
 For Application Insights, grant `Monitoring Metrics Publisher` on the connected Application Insights resource to the deployed agent version's `instance_identity.principal_id`, not the caller or the Foundry account identity. Resolve the ingestion and Live Metrics hosts from that resource's connection string without logging the string. The enforced egress policy must allow `/v2.1/track` on the ingestion host and `/QuickPulseService.svc/ping` and `/QuickPulseService.svc/post` on the Live Metrics host. Preserve default-deny egress and credential masking. Missing publishing permission or blocked telemetry paths cause exporter `Forbidden` errors; do not hide those errors or enable key-based authentication to work around them. Verify fresh-session logs and ingestion under `cloud_RoleName == "tprm-claude"` after changes.
 
@@ -24,7 +16,7 @@ Completed Responses include the sum of SDK-reported token counts across intake a
 
 **Report exposure:** Setting `TPRM_REPORT_HOST` publishes the entire report to the viewer without authentication. Anyone with the link can read it; the viewer's memory-only links can disappear after a restart or eviction. Do not enable this for sensitive reports unless that exposure is acceptable. The authenticated Foundry session copy remains available, including if publication fails.
 
-For hosted deployment, set `TPRM_MCP_AUTH` to match the gateway in the selected azd environment. With the project's existing ID, endpoint and tenant resolved into the azd environment, stage the settings above using `azd env set`. Preview, deploy only the new agent service, and verify its version:
+For the basic code deployment, resolve the project's existing ID, endpoint and tenant into the selected azd environment. Use `azd env set` for the settings referenced by `azure.yaml`; if configuring a gateway, set `TPRM_MCP_AUTH` to match it. Do not enable `TPRM_DYNAMIC_EXECUTION` on this path. Preview, deploy only the new agent service, and verify its version:
 
 ```powershell
 $env:AZURE_DEV_USER_AGENT = 'microsoft_foundry_skill'

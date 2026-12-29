@@ -25,29 +25,73 @@ In the current source, Claude loads the assessment skill on demand, requests ven
 | `src\tprm\validation` | Host checks on model output |
 | `evals` | Offline judge and reference scorer; not deployed |
 
-## Run the demo
+## Getting started
 
-Use the signed-in Azure CLI and the Python 3.13 environment. From the repository root in PowerShell:
+**Start with the offline tests.** You don't need an Azure subscription, an app registration, API keys, or any Azure settings to run them.
+
+### 1. Clone and run the offline tests
+
+Install Git and Python 3.13, then run these commands in PowerShell. Use a GitHub account with access if the repository is private.
 
 ```powershell
+git clone https://github.com/MSFT-Innovation-Hub-India/foundry-claude-code-vendor-risk-agent.git
+Set-Location foundry-claude-code-vendor-risk-agent
 python -m venv src\tprm\.venv
 $python = '.\src\tprm\.venv\Scripts\python.exe'
 & $python -m pip install -r src\tprm\requirements-dev.txt
 $env:PYTHONPATH = 'src\tprm'
 & $python -m unittest discover -s tests
-& $python scripts\demo.py --endpoint '<Foundry project endpoint>' sandbox-test
-& $python scripts\demo.py --endpoint '<Foundry project endpoint>' assess 'V1007' '.\questionnaire.xlsx' --report '.\report-northwind.html'
 ```
 
-In the hosted agent, ask for a vendor assessment in your own words and paste the completed questionnaire in the same message. No command or fixed questionnaire layout is required. If the questionnaire itself identifies the vendor, you can paste it alone. To use a file instead, upload it under **Files** in the session and mention the filename and vendor in your message. Direct chat attachments are not supported. Use VS Code **F5** for local Agent Inspector after setting the local environment variables in the [runbook](docs/deployment.md); the local directory is not a Foundry isolation boundary, and the dynamic execution path intentionally refuses local execution. For the demo marker, use `sandbox write blue heron 42` then `sandbox read`.
+### 2. Try the marker demo before wiring up data sources
 
-Set `TPRM_REPORT_HOST` to the approved Azure Container Apps viewer base URL to publish reports and return a clickable link. **Anyone with the link can view the entire report**, and links can expire on viewer restart or eviction. Leave the setting empty to keep reports in the session only. If publishing fails, the session copy remains available.
+**If you already have a deployed agent:** install Azure CLI and sign in to the project's tenant with `az login`. Use the **project endpoint** from Foundry (the URL ending in `/api/projects/<project>`), not the model or agent endpoint. Your signed-in identity needs permission to invoke the agent and create, stop, and delete its own test sessions. In the same PowerShell session as step 1:
 
-The vendor MCP gateway is built for anonymous access, so set `TPRM_MCP_AUTH=anonymous` locally and in hosted deployments; `entra` with a scope is still supported and is the default when unset. Anyone who can reach an anonymous gateway can read its data, so use it with demo data only.
+```powershell
+$projectEndpoint = '<Foundry project endpoint>'
+$agent = 'tprm-claude' # Change this if your deployed agent has a different name.
+& $python scripts\demo.py --endpoint $projectEndpoint --agent $agent sandbox-test
+```
+
+**If you have a project and Claude deployment but no hosted agent:** install the Foundry Toolkit extension in VS Code. Set `$env:AZURE_AI_PROJECT_ENDPOINT = '<Foundry project endpoint>'` in the shell that launches VS Code and set `TPRM_MODEL` only if you need to change the default. Sign in with `az login` using an identity that can call the Claude deployment. Press **F5** to open Agent Inspector, then send `sandbox write blue heron 42` followed by `sandbox read`. F5 sets up `.local-session` automatically. This tests the local harness, not Foundry isolation, and cannot run assessments.
+
+Neither marker demo needs an MCP gateway, Search index, or report viewer.
+
+### 3. Run a full assessment
+
+Use an existing [protected Hosted Agent deployment](docs/deployment.md#generated-code-deployment), or follow the runbook to deploy one in your Foundry project. The protected path requires an approved container registry, a read-only vendor MCP gateway, the pinned policy index in Azure AI Search, verified credential masking, and deny-by-default egress. The basic `azd` code deployment refuses assessments.
+
+Use a demo vendor and matching questionnaire. Paste the questionnaire into the hosted chat or upload it under **Files** and mention the filename and vendor; direct chat attachments are not supported. To run the streaming CLI demo and download the report instead:
+
+```powershell
+& $python scripts\demo.py --endpoint $projectEndpoint --agent $agent assess '<vendor ID>' '.\questionnaire.xlsx' --report '.\report-demo.html'
+```
+
+### Configuration: what to set and when
+
+Keep local values in your shell and deployment values in the ignored `.azure` environment or the protected agent version's configuration, as applicable. The Python app does not load a `.env` file.
+
+| Setting | When to set it | Where the value comes from |
+|---|---|---|
+| `AZURE_AI_PROJECT_ENDPOINT` | Local F5 and azd configuration. For CLI demos, use `--endpoint` instead. | Foundry project endpoint. Hosted runtime prefers `FOUNDRY_PROJECT_ENDPOINT` when supplied by the platform. |
+| `AZURE_AI_PROJECT_ID`, `AZURE_TENANT_ID` | azd deployment setup only; not needed by the tests or demo script. | The project's Azure resource ID and its Microsoft Entra directory (tenant) ID. Neither is an application ID. |
+| `TPRM_MODEL` | Set only to override the runtime default, `claude-sonnet-5`. | Exact supported deployment name in Foundry: `claude-sonnet-5` or `claude-opus-5-5`. Switching a hosted model requires a new agent version. |
+| `TPRM_MCP_URL`, `TPRM_MCP_AUTH`, `TPRM_MCP_SCOPE` | Vendor lookup and assessments. | The approved gateway's HTTPS MCP endpoint. Use `anonymous` explicitly for the demo gateway and omit the scope. For Entra, use `entra` (the default) and the scope supplied by the gateway owner, not a bare app/client ID. Anonymous access is for demo data only. |
+| `TPRM_SEARCH_ENDPOINT`, `TPRM_SEARCH_INDEX` | Hosted assessments only. | The Azure AI Search service's HTTPS endpoint and the pinned policy index name, not a resource ID. See [policy indexing](#policy-indexing). |
+| `TPRM_DYNAMIC_EXECUTION` | Set to `1` only on a protected hosted agent version. | An opt-in flag, not a substitute for verified sandboxing, credential masking, or egress controls. Leave it unset locally and on the basic code deployment. |
+| `TPRM_AGENT_NAME` | Set only if the deployed agent is not named `tprm-claude`. | The deployed agent name; used to build authenticated report links. The demo script uses its own `--agent` flag. |
+| `TPRM_CLAUDE_EFFORT` | Optional. Leave unset for the SDK default. | `low`, `medium`, `high`, `xhigh`, or `max`. |
+| `TPRM_REPORT_HOST` | Optional. Leave unset for authenticated session downloads only. | The approved Azure Container Apps viewer's HTTPS base URL. Anyone with a viewer link can read the entire report; use only for demo data. |
+
+**Which identity needs access?** Local F5 and the demo script use your Azure CLI sign-in. The hosted app uses the agent's Entra runtime identity for the Claude model and Search, and for MCP only in `entra` mode. No app/client ID, client secret, or API key is required for either app path. For role assignments, use the relevant identity's **principal (object) ID**, not a client/application ID. The [runbook](docs/deployment.md) lists the role scopes and identifies the deployed version's principal for optional Application Insights publishing. The MCP service's SQL identity is separate and is managed by the gateway operator.
+
+**What not to set:** `FOUNDRY_AGENT_SESSION_ID` and hosted `HOME` are platform-provided; `TPRM_LOCAL_ROOT` is set by the F5 task. The adapter configures Claude Code's Foundry routing and credentials for the child process. Don't export `ANTHROPIC_*` credentials or copy resource identifiers from someone else's environment.
 
 See the [functional specification](docs/functional-spec.md), [acceptance cases](docs/acceptance.md), and [engineering log](docs/engineering-log.md).
 
-The policy index contains searchable text chunks from a pinned upstream revision, not embeddings. To create the dedicated index on another Entra-enabled Search service, set `TPRM_SEARCH_ENDPOINT` and run `scripts\index_policies.py` with the project environment and `PYTHONPATH` above. The script refuses to overwrite an existing index and verifies every uploaded chunk.
+### Policy indexing
+
+Reuse a verified index if one already exists. Otherwise, sign in with GitHub CLI to read the pinned upstream policy files and with Azure CLI as an operator authorized to create the Search index and upload documents. Set `TPRM_SEARCH_ENDPOINT` to the target service, then run `& $python scripts\index_policies.py` from the repository root with `PYTHONPATH` set as above. The script refuses to overwrite an existing index and verifies every uploaded chunk. Set `TPRM_SEARCH_INDEX` on the hosted agent to the resulting index name. The index contains searchable text chunks, not embeddings.
 
 ## License
 
