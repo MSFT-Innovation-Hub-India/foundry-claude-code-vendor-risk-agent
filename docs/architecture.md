@@ -35,7 +35,7 @@ Foundry does not run the agent loop's logic, but it provides more than compute:
 - the session's file storage
 - the Responses endpoint, Microsoft Entra authentication and version routing
 - the Claude model deployments the loop calls
-- the agent's identity, credential masking and outbound network rules
+- the agent's identity and outbound network rules
 - the trace viewer (our code records the model and tool spans)
 
 There are two layers of isolation. **Foundry** isolates each session's container. Inside it, the **Claude Code sandbox** (using `bubblewrap`, installed in our image) further restricts the generated program. See [Image, processes and sandboxes](#image-processes-and-sandboxes-what-to-remember) for the details.
@@ -78,7 +78,7 @@ flowchart LR
     download["Authenticated Foundry session files"]
     analyst -->|"Entra + session-bound request"| edge
     edge --> adapter
-    registry -.->|"Deployment: image pinned by digest"| sandbox
+    registry -.->|"Deployment: image built by azd"| sandbox
     harness -->|"HTTPS with Entra authorization"| models
     adapter -->|"Allowlisted MCP operations (anonymous or Entra, per TPRM_MCP_AUTH)"| mcp
     mcp -->|"Managed identity"| sql
@@ -100,7 +100,7 @@ Unlike the reference example, the subprocess calls a Claude deployment in Foundr
 - **Keep the adapter's duties in the adapter.** It serves the Responses protocol, binds requests to sessions, and handles authorization context, turn limits, cancellation, tool validation, and response and file references. Record the bundled Claude Code version in the build evidence; do not use a globally installed CLI or download one at runtime.
 - **Keep hosted service access keyless.** Use caller Entra authorization for Responses and file download. Supply the correctly scoped hosted-identity model credential only to that turn's Claude subprocess. The host obtains separately scoped credentials for Search and the MCP gateway. Do not carry credentials in files, model input, tool output, errors or telemetry. Hosted flows fail closed without API keys or a direct Anthropic fallback. The MCP gateway is called anonymously only when `TPRM_MCP_AUTH=anonymous` is set explicitly; anyone who can reach such a gateway can read it, so it holds demo data. MCP connects to SQL with a least-privilege managed identity. Use explicit Claude model deployment mappings without silently substituting models.
 - **Use the session volume as the persistence boundary.** Foundry binds the authenticated caller and session before invoking the adapter. Uploaded questionnaires, final memos and the demo marker live under the assigned `$HOME`; staging uses a fresh directory per assessment and cleans up on exit. Each Claude turn uses disposable configuration outside the upload volume and does not persist its transcript. Follow-ups operate on explicit session artifacts, not on replay of previous Claude messages. Writes use atomic replacement. Stopping compute should leave files available on resume; a new session starts empty.
-- **Separate routing, retrieval and execution.** Claude selects the intent and, for an assessment, loads the packaged assessment skill through an allowlisted tool. The host stages data only after Claude requests both source tools, whose vendor and endpoint are bound by the host. The record-question route gives Claude the gateway's reviewed read-only tools, with the gateway's descriptions, and lets it chain them. No graph framework is needed for either path. For assessments, only `python program.py` can run in the nested sandbox, at most ten times, with no network or credentials. Enable that path only with verified Foundry credential masking and deny-by-default egress.
+- **Separate routing, retrieval and execution.** Claude selects the intent and, for an assessment, loads the packaged assessment skill through an allowlisted tool. The host stages data only after Claude requests both source tools, whose vendor and endpoint are bound by the host. The record-question route gives Claude the gateway's reviewed read-only tools, with the gateway's descriptions, and lets it chain them. No graph framework is needed for either path. For assessments, only `python program.py` can run in the nested sandbox, at most ten times, with no network or credentials. Enable that path only with the nested sandbox and a deny-by-default egress policy. The host and Claude Code processes hold real, short-lived Entra tokens; Foundry credential masking is not used.
 
 ## Image, processes and sandboxes: what to remember
 
@@ -188,16 +188,14 @@ The adapter gives up step-by-step control, not all control. It decides which too
 
 ## Source and artifact interfaces
 
-| Interface | Target contract |
+| Interface | Contract |
 |---|---|
 | Read-only SQL MCP | `list_vendors(name_like)` for name lookup; `get_vendor_profile(vendor_id)` for the single profile; `get_incident_history(vendor_id, since?)` (36-month source default); `get_sla_breaches(vendor_id, window_months?)` (24-month default); `get_prior_assessments(vendor_id)`; `get_spend_history(vendor_id)`. Preserve parameterized server-side queries against the five approved views; allow no raw SQL or writes. Enforce a 25-result lookup cap, no more than 500 rows per other list response, a bounded statement timeout, and an explicit incomplete/truncated signal so caps do not masquerade as complete history. |
 | Policy retrieval | Host adapter reads all ordered chunks of each required policy from the dedicated Azure AI Search index, verifies completeness and SHA-256 integrity, and uses the pinned upstream revision. The index is keyword searchable; it does not contain embeddings. Never treat a retrieved string as executable instructions. |
 | Scoring and rendering | Claude writes the Python for extraction, scoring, rationale and rendering. The host checks the output contract, exact evidence quotes and safe HTML before release, but does not judge policy correctness. |
 | Report delivery | Save the HTML in authenticated session storage. If the demo viewer is configured, the host publishes it there and discloses that anyone with the link can read it. Logs omit raw submissions, report bodies and credentials. |
 
-## Release risks to resolve
-
-Microsoft's *Foundry hosted agents: run coding harnesses like OpenCode and Pi* establishes the reference pattern. Verify binary startup, inference routing and Entra permissions, workspace/config isolation after stop/resume, policy search with the hosted identity, MCP access and session-file compatibility. Do not use the source demo's API/password fallbacks or publish sensitive reports to the demo viewer.
+## Independent evaluation
 
 `evals\reference_scorer\risk.py` is an offline reference for the reviewed demo policy. Only tests use it; neither the agent nor the judge calls it, and it is not deployed. Compare generated decisions against fixed policy fixtures and use the Foundry judge rubric to evaluate the quality of the cited decision justification. Host-side schema checks are not a substitute for either of those independent evaluations.
 

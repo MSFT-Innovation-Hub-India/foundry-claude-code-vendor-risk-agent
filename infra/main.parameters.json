@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "projectId": { "value": "${AZURE_AI_PROJECT_ID}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "mcpUrl": { "value": "${TPRM_MCP_URL}" },
+    "searchEndpoint": { "value": "${TPRM_SEARCH_ENDPOINT}" },
+    "searchIndex": { "value": "${TPRM_SEARCH_INDEX}" },
+    "reportHost": { "value": "${TPRM_REPORT_HOST}" },
+    "appInsightsId": { "value": "${TPRM_APPINSIGHTS_RESOURCE_ID}" }
+  }
+}

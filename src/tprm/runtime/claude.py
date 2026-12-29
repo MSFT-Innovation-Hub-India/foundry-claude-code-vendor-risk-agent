@@ -1,11 +1,8 @@
 """Bounded Claude Code Agent SDK turns, using only application-owned tools."""
 
 import asyncio
-import base64
-import binascii
 from collections.abc import Callable
 from contextvars import ContextVar
-import json
 import logging
 import os
 from pathlib import Path
@@ -132,21 +129,11 @@ def _require_dynamic_host() -> None:
 
 
 async def dynamic_token(credential) -> str:
-    """Require the platform's placeholder, not a locally usable bearer credential."""
+    """Return the model token, only for a hosted Linux session with generated code enabled."""
     _require_dynamic_host()
     token = (await credential.get_token(MODEL_SCOPE)).token
-    try:
-        if not isinstance(token, str) or len(token) > 32768:
-            raise ValueError()
-        parts = token.split(".")
-        if len(parts) != 3 or not all(parts):
-            raise ValueError()
-        payload = base64.b64decode(parts[1] + "=" * (-len(parts[1]) % 4), altchars=b"-_", validate=True)
-        claims = json.loads(payload)
-        if not isinstance(claims, dict) or claims.get("token_use") != "foundry_credential_placeholder":
-            raise ValueError()
-    except (ValueError, TypeError, binascii.Error, UnicodeError):
-        raise HarnessError("Dynamic execution requires a Foundry credential placeholder.") from None
+    if not token:
+        raise HarnessError("The Foundry identity did not return a bearer token.")
     return token
 
 

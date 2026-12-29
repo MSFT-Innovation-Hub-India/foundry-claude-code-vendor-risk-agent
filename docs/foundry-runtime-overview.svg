@@ -154,7 +154,7 @@
   <rect x="252" y="565" width="278" height="50" rx="12" fill="#fff" stroke="#a2b3ca"/>
   <use href="#icon-registry" x="271" y="574" width="32" height="32" aria-hidden="true"/>
   <text x="315" y="596" class="label">Azure Container Registry</text>
-  <text x="406" y="553" class="small">Pinned image at deployment</text>
+  <text x="406" y="553" class="small">Image used at deployment</text>
   <rect x="974" y="567" width="14" height="14" rx="3" fill="#e1efff" stroke="#6696d0"/>
   <text x="997" y="579" class="detail">Foundry and Python host</text>
   <rect x="974" y="595" width="14" height="14" rx="3" fill="#f5efff" stroke="#9269cc"/>

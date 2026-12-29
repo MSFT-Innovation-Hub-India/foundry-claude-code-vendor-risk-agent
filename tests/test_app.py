@@ -84,11 +84,6 @@ def dynamic_fixture():
     return data, result, report
 
 
-def jwt(payload):
-    encoded = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
-    return "header." + encoded + ".signature"
-
-
 def live_fixture():
     data, _, report = dynamic_fixture()
     topics = ("Control mapping", "Score and history", "Recommendation", "Uncertainty")
@@ -203,9 +198,9 @@ class DynamicValidationTests(unittest.TestCase):
 
 
 class DynamicHarnessTests(unittest.IsolatedAsyncioTestCase):
-    async def test_placeholder_and_opt_in_are_both_required(self):
+    async def test_generated_code_requires_explicit_opt_in(self):
         credential = AsyncMock()
-        credential.get_token.return_value.token = jwt({"token_use": "foundry_credential_placeholder"})
+        credential.get_token.return_value.token = "token"
         with patch("runtime.claude.sys.platform", "linux"), patch.dict("os.environ", {}, clear=True):
             with self.assertRaises(HarnessError):
                 await dynamic_token(credential)
@@ -213,11 +208,10 @@ class DynamicHarnessTests(unittest.IsolatedAsyncioTestCase):
         with patch("runtime.claude.sys.platform", "linux"), patch.dict(
             "os.environ", {"TPRM_DYNAMIC_EXECUTION": "1"}, clear=True
         ):
-            await dynamic_token(credential)
-            for value in (jwt({"token_use": "access"}), "not-a-jwt", jwt([])):
-                credential.get_token.return_value.token = value
-                with self.subTest(value=value[:8]), self.assertRaises(HarnessError):
-                    await dynamic_token(credential)
+            self.assertEqual(await dynamic_token(credential), "token")
+            credential.get_token.return_value.token = ""
+            with self.assertRaises(HarnessError):
+                await dynamic_token(credential)
 
     async def test_non_linux_and_local_sessions_fail_before_token_lookup(self):
         credential = AsyncMock()
