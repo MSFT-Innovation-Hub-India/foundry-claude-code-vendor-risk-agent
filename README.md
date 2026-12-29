@@ -77,6 +77,7 @@ Open `.env` and replace every `<placeholder>`. This one file in the repository r
 | `TPRM_SEARCH_ENDPOINT` | `https://<search-service>.search.windows.net` | Index, deploy |
 | `TPRM_SEARCH_INDEX` | `tprm-claude-policies-8c4fb573` (keep as is) | Deploy |
 | `TPRM_AGENT_NAME` | `tprm-claude` | Deploy |
+| `TPRM_ACR_NAME` | `<registry-name>`, letters and digits only | Deploy script |
 | `TPRM_CLAUDE_EFFORT` | `low` (faster) | Deploy |
 | `TPRM_APPINSIGHTS_RESOURCE_ID` | `/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/Microsoft.Insights/components/<app-insights-name>` | Tracing (optional) |
 | `TPRM_REPORT_HOST` | `https://<report-app>.<environment-id>.<region>.azurecontainerapps.io` | Public report link (optional) |
@@ -205,9 +206,36 @@ A pasted questionnaire returns `Dynamic execution is not enabled` locally. That 
 
 Full assessments run only in a **protected container**: all outbound traffic is blocked except an allow-list, and the generated code never sees real tokens. (`azd deploy` with the included `azure.yaml` does **not** set this up.)
 
+Pick **one** option. Both do the same work.
+
+### Option A: run the script (recommended)
+
+[`scripts\deploy.ps1`](scripts/deploy.ps1) reads `.env` and does steps 5.1 to 5.5 for you. You do not need to load `.env` first.
+
+1. In `.env`, set `TPRM_ACR_NAME` to a registry name (letters and digits). An existing registry is reused; otherwise it is created in the Foundry resource group.
+2. Sign in with `az login`, then run:
+
+   ```powershell
+   .\scripts\deploy.ps1
+   ```
+
+3. When it prints `Done`, wait a few minutes and go to [5.6](#56-run-a-full-assessment-in-the-playground).
+
+| The script | Manual step |
+|---|---|
+| Creates the registry and lets the project pull from it | 5.1 |
+| Builds the image in Azure | 5.2 |
+| Saves the outbound allow-list | 5.3 |
+| Registers the agent and checks that tokens are masked | 5.4 |
+| Gives the agent its roles, including tracing if `TPRM_APPINSIGHTS_RESOURCE_ID` is set | 5.5 |
+
+Run it again to release a new version. It stops at the first error; fix the cause and rerun.
+
+### Option B: run each step yourself
+
 Run 5.1 to 5.5 **in the same terminal**, with `.env` loaded.
 
-### 5.1 Create the container registry
+#### 5.1 Create the container registry
 
 ```powershell
 $rg  = "<resource-group>"    # for the registry
@@ -227,7 +255,7 @@ az role assignment create --assignee-object-id $projectPrincipal --assignee-prin
 
 If your registry uses repository-level (ABAC) permissions, use the role `Container Registry Repository Reader` instead of `AcrPull`.
 
-### 5.2 Build the image
+#### 5.2 Build the image
 
 The build runs in Azure, so Docker is not needed on your machine.
 
@@ -237,7 +265,7 @@ $digest = az acr repository show -n $acr --image tprm-claude:v1 --query digest -
 $image  = "$acr.azurecr.io/tprm-claude@$digest"
 ```
 
-### 5.3 Create the outbound allow-list
+#### 5.3 Create the outbound allow-list
 
 ```powershell
 $modelHost  = ([uri]$projectEndpoint).Host
@@ -283,7 +311,7 @@ Invoke-RestMethod -Method Put -Uri "https://management.azure.com$($policyId)?api
     -Headers @{ Authorization = "Bearer $armToken" } -ContentType application/json -Body ($policy | ConvertTo-Json -Depth 10)
 ```
 
-### 5.4 Register the hosted agent
+#### 5.4 Register the hosted agent
 
 ```powershell
 $settings = @{ PYTHONNOUSERSITE = '1'; TPRM_DYNAMIC_EXECUTION = '1' }
@@ -336,7 +364,7 @@ $result.definition.egress_policy.credential_rules | Select-Object name, mode
 
 You **must** see `claude-model` and `policy-search`, both with mode `mask`. If not, do not use that version.
 
-### 5.5 Give the agent access
+#### 5.5 Give the agent access
 
 The deployed agent has its own identity. Do this once per agent, then wait a few minutes.
 
@@ -390,8 +418,10 @@ Traces use OpenTelemetry (OTEL). They show model calls, tool calls, timings and 
 ### Deployed agent: view traces in Foundry
 
 1. In the Foundry portal, connect an **Application Insights** resource to your project (open the agent's **Traces** tab and connect).
-2. Set `TPRM_APPINSIGHTS_RESOURCE_ID` in `.env` and load it, **before** step 5.3. Already deployed? Load `.env`, then re-run 5.3 in a terminal that still has its variables.
-3. After 5.5, let the agent publish telemetry:
+2. Set `TPRM_APPINSIGHTS_RESOURCE_ID` in `.env`, then deploy:
+   - **Script (option A):** run `.\scripts\deploy.ps1`. It also assigns the telemetry role, so skip to 4.
+   - **Manual (option B):** load `.env` before step 5.3. Already deployed? Load `.env`, then re-run 5.3 in a terminal that still has its variables.
+3. Manual only: after 5.5, let the agent publish telemetry:
    ```powershell
    az role assignment create --assignee-object-id $agentPrincipal --assignee-principal-type ServicePrincipal `
        --role "Monitoring Metrics Publisher" --scope $env:TPRM_APPINSIGHTS_RESOURCE_ID
@@ -422,7 +452,7 @@ Do not set `APPLICATIONINSIGHTS_CONNECTION_STRING` yourself. Foundry supplies it
 | `src\tprm\connectors` | MCP, policy search and report viewer clients |
 | `src\tprm\runtime` | Claude Code process and session storage |
 | `src\tprm\validation` | Checks on model output |
-| `scripts` | Policy indexing, command-line client, memo evaluation |
+| `scripts` | Deployment, policy indexing, command-line client, memo evaluation |
 | `evals`, `tests` | Offline evaluation and tests |
 
 Further reading: [deployment and verification notes](docs/deployment.md) · [functional specification](docs/functional-spec.md) · [acceptance cases](docs/acceptance.md) · [engineering log](docs/engineering-log.md)
