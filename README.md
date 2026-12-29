@@ -14,7 +14,7 @@ More detail: [architecture](docs/architecture.md) · [high-resolution diagram](d
 | [2. Create the policy search index](#2-create-the-policy-search-index) | Policies searchable in Azure AI Search |
 | [3. Set up the database and MCP server](#3-set-up-the-database-and-mcp-server) | Vendor records the agent can query |
 | [4. Run locally](#4-run-locally) | The agent in VS Code Agent Inspector |
-| [5. Deploy to Foundry](#5-deploy-to-foundry) | Full assessments in the Foundry Playground |
+| [5. Deploy to Foundry](#5-deploy-to-foundry) | Run `.\scripts\deploy.ps1`, then full assessments work in the Foundry Playground |
 | [6. Turn on tracing](#6-turn-on-tracing) | Each run visible step by step |
 
 | Can it do this? | Local | Deployed to Foundry |
@@ -206,34 +206,35 @@ A pasted questionnaire returns `Dynamic execution is not enabled` locally. That 
 
 Full assessments run only in a **protected container**: all outbound traffic is blocked except an allow-list, and the generated code never sees real tokens. (`azd deploy` with the included `azure.yaml` does **not** set this up.)
 
-Pick **one** option. Both do the same work.
+### Run the deployment script
 
-### Option A: run the script (recommended)
-
-[`scripts\deploy.ps1`](scripts/deploy.ps1) reads `.env` and does steps 5.1 to 5.5 for you. You do not need to load `.env` first.
+**One script, [`scripts\deploy.ps1`](scripts/deploy.ps1), does the whole deployment.** It reads your `.env` file.
 
 1. In `.env`, set `TPRM_ACR_NAME` to a registry name (letters and digits). An existing registry is reused; otherwise it is created in the Foundry resource group.
-2. Sign in with `az login`, then run:
+2. From the repository root, run:
 
    ```powershell
+   az login --tenant <tenant-id>
    .\scripts\deploy.ps1
    ```
 
-3. When it prints `Done`, wait a few minutes and go to [5.6](#56-run-a-full-assessment-in-the-playground).
-
-| The script | Manual step |
-|---|---|
-| Creates the registry and lets the project pull from it | 5.1 |
-| Builds the image in Azure | 5.2 |
-| Saves the outbound allow-list | 5.3 |
-| Registers the agent and checks that tokens are masked | 5.4 |
-| Gives the agent its roles, including tracing if `TPRM_APPINSIGHTS_RESOURCE_ID` is set | 5.5 |
+3. When it prints `Done`, wait a few minutes, then [run a full assessment](#56-run-a-full-assessment-in-the-playground).
 
 Run it again to release a new version. It stops at the first error; fix the cause and rerun.
 
-### Option B: run each step yourself
+### What the script does
 
-Run 5.1 to 5.5 **in the same terminal**, with `.env` loaded.
+Read 5.1 to 5.5 to understand each step. **You do not need to run them if you used the script.**
+
+| Step | What happens |
+|---|---|
+| [5.1](#51-create-the-container-registry) | Creates the registry and lets the Foundry project pull from it |
+| [5.2](#52-build-the-image) | Builds, in Azure, the container image the hosted agent runs from |
+| [5.3](#53-create-the-outbound-allow-list) | Saves the outbound allow-list |
+| [5.4](#54-register-the-hosted-agent) | Registers the agent and checks that tokens are masked |
+| [5.5](#55-give-the-agent-access) | Gives the agent its roles, including tracing if `TPRM_APPINSIGHTS_RESOURCE_ID` is set |
+
+To run them by hand instead, use **one terminal** with `.env` loaded.
 
 #### 5.1 Create the container registry
 
@@ -256,6 +257,12 @@ az role assignment create --assignee-object-id $projectPrincipal --assignee-prin
 If your registry uses repository-level (ABAC) permissions, use the role `Container Registry Repository Reader` instead of `AcrPull`.
 
 #### 5.2 Build the image
+
+**This is the container image your hosted Foundry agent is based on.** Each agent session runs in a container started from it.
+
+- [`src\tprm\Dockerfile`](src/tprm/Dockerfile) defines what is **inside** the image: Python, the sandbox tools and the agent code.
+- **CPU and memory are not part of the image.** They are set when the agent is registered in [5.4](#54-register-the-hosted-agent) (`cpu = '1'; memory = '2Gi'`). To change them, edit that line, or the same line in `scripts\deploy.ps1`.
+- **`azure.yaml` is not used in this deployment.** Neither the Dockerfile, the script nor these steps read it. Only the `azd deploy` command does, for a [limited code-only deployment](docs/deployment.md) that has no container image and cannot run assessments. Changing its `cpu` or `memory` has no effect on the agent you deploy here.
 
 The build runs in Azure, so Docker is not needed on your machine.
 
@@ -419,9 +426,9 @@ Traces use OpenTelemetry (OTEL). They show model calls, tool calls, timings and 
 
 1. In the Foundry portal, connect an **Application Insights** resource to your project (open the agent's **Traces** tab and connect).
 2. Set `TPRM_APPINSIGHTS_RESOURCE_ID` in `.env`, then deploy:
-   - **Script (option A):** run `.\scripts\deploy.ps1`. It also assigns the telemetry role, so skip to 4.
-   - **Manual (option B):** load `.env` before step 5.3. Already deployed? Load `.env`, then re-run 5.3 in a terminal that still has its variables.
-3. Manual only: after 5.5, let the agent publish telemetry:
+   - **With the script:** run `.\scripts\deploy.ps1`. It also assigns the telemetry role, so skip to 4.
+   - **By hand:** load `.env` before step 5.3. Already deployed? Load `.env`, then re-run 5.3 in a terminal that still has its variables.
+3. By hand only: after 5.5, let the agent publish telemetry:
    ```powershell
    az role assignment create --assignee-object-id $agentPrincipal --assignee-principal-type ServicePrincipal `
        --role "Monitoring Metrics Publisher" --scope $env:TPRM_APPINSIGHTS_RESOURCE_ID
