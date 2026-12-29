@@ -29,7 +29,7 @@ The tables specify release acceptance, not measured outcomes. See the [engineeri
 
 Before calling the demo ready, record evidence separately for each model and each hosted check. Local tests can establish scorer and renderer behavior but cannot verify Foundry lifecycle, managed identity, or session-file authorization.
 
-In PowerShell, set `$env:PYTHONPATH = 'src\tprm'` and run `python -m unittest discover -s tests`. Run `scripts\demo.py` for protected hosted lifecycle and vendor acceptance as described in the README. Local execution cannot establish the hosted sandbox boundary.
+In PowerShell, set `$env:PYTHONPATH = 'src\tprm'` and run `python -m unittest discover -s tests`. Run `scripts\demo.py` for protected hosted lifecycle and vendor acceptance (commands in the [deployment notes](deployment.md) and README step 5.6). Local execution cannot establish the hosted sandbox boundary.
 
 ## Foundry judge rubric
 

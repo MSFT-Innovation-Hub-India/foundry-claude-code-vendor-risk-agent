@@ -2,7 +2,7 @@
 
 Use the existing Foundry project and model deployments. `azure.yaml` describes a Python 3.13 code-deployment path that serves intake and the sandbox marker demo only; it refuses assessments. Assessments require the [protected container path](#generated-code-deployment). Do not run `azd provision` to redeploy either path to this existing project.
 
-See the [README configuration reference](../README.md#configuration-what-to-set-and-when) for settings, value sources, and defaults. Use an isolated, pinned candidate to measure the latency and quality trade-off before changing `TPRM_CLAUDE_EFFORT`.
+See the [README settings table](../README.md#settings) for value formats and [README step 5](../README.md#5-deploy-to-foundry) for the protected deployment commands. Use an isolated, pinned candidate to measure the latency and quality trade-off before changing `TPRM_CLAUDE_EFFORT`.
 
 Use the hosted agent's own Entra identity. Claude Code calls the account-level Anthropic endpoint, so a project-level grant alone is not sufficient. The verified deployment uses `Foundry User` on the model account only. For assessments, grant the hosted identity `Search Index Data Reader` at the policy index scope. The MCP backend's separate managed identity should only read authorized SQL views. Restrict service egress to the configured model, policy, identity, and MCP endpoints. Use a least-privilege invoker role that does not authorize cross-user session administration.
 
@@ -25,7 +25,7 @@ azd deploy tprm-claude --no-prompt
 azd ai agent show --output json
 ```
 
-If the directory is already adopted but has no azd environment, run `azd env new <name> --no-prompt` then populate the settings. Do not persist `AZURE_DEV_USER_AGENT` in configuration. Execute the README's `sandbox-test` and the [acceptance cases](acceptance.md) before calling assessment ready. For local F5 debugging, set `AZURE_AI_PROJECT_ENDPOINT` and the `TPRM_*` settings in the environment from which VS Code was launched. F5 uses the Azure CLI identity and `.local-session`; never use production questionnaires in that local directory.
+If the directory is already adopted but has no azd environment, run `azd env new <name> --no-prompt` then populate the settings. Do not persist `AZURE_DEV_USER_AGENT` in configuration. Execute `python scripts\demo.py --endpoint <project-endpoint> --agent tprm-claude sandbox-test` (session write, read, isolation and stop/resume) and the [acceptance cases](acceptance.md) before calling assessment ready. For local F5 debugging, set `AZURE_AI_PROJECT_ENDPOINT` and the `TPRM_*` settings in the environment from which VS Code was launched. F5 uses the Azure CLI identity and `.local-session`; never use production questionnaires in that local directory.
 
 ## Generated-code deployment
 
