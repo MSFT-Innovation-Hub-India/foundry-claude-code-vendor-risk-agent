@@ -69,7 +69,14 @@ Use a demo vendor and matching questionnaire. Paste the questionnaire into the h
 
 ### Configuration: what to set and when
 
-Keep local values in your shell and deployment values in the ignored `.azure` environment or the protected agent version's configuration, as applicable. The Python app does not load a `.env` file.
+**A fresh clone is not missing a configuration file.** The table below is the checklist; each developer supplies values for their own project. Where you enter them depends on what you're running:
+
+| What you're running | Where to enter the values |
+|---|---|
+| Offline tests | Nowhere. No Azure configuration is needed. |
+| Local F5 or CLI demo | Set PowerShell variables such as `$env:AZURE_AI_PROJECT_ENDPOINT` before launching VS Code for F5, or pass `--endpoint` and `--agent` to the demo script. The Python app does not load a `.env` file. |
+| Basic hosted deployment with `azd` | After selecting or creating an environment as described in the [runbook](docs/deployment.md), run `azd env set <NAME> <VALUE>` from the repository root, for example `azd env set TPRM_MODEL claude-sonnet-5`. `azd` manages `.azure/<environment>/.env` locally. Don't create or commit it by hand. |
+| Protected hosted assessment | Set the runtime values on the Foundry agent version when registering the [protected container](docs/deployment.md#generated-code-deployment). Values in your shell or `.azure` do not automatically reach that deployment. |
 
 | Setting | When to set it | Where the value comes from |
 |---|---|---|
