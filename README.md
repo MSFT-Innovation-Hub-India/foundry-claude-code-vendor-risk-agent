@@ -2,9 +2,15 @@
 
 This demo reimplements the [vendor-risk workflow](https://github.com/MSFT-Innovation-Hub-India/foundry-vendor-risk-agent) as a **Microsoft Foundry Hosted Agent**, not a Prompt agent. The pinned Claude Agent SDK launches its bundled Claude Code process inside the Foundry sandbox. The same agent can use `claude-sonnet-5` or `claude-opus-5-5`, selected at deployment. It opens vendor questionnaires, retrieves policy and read-only vendor facts, and produces an auditable recommendation and standalone HTML memo.
 
-The deployed demo uses Claude Sonnet 5 to write and run a per-assessment Python program in the Foundry session. The generated scores are checked independently before publishing. Assessments run only on the protected container path; without it they fail closed. Foundry owns session lifetime and isolation; Anthropic cloud runners are not used.
+The deployed demo uses Claude Sonnet 5 to write and run a per-assessment Python program in the Foundry session. Assessments run only on the protected container path; without it they fail closed. Foundry owns session lifetime and isolation; Anthropic cloud runners are not used.
 
-In the current source, Claude loads the assessment skill on demand, requests vendor facts and policy through scoped tools, and computes the decision and cited justification in the sandbox. The host validates the output contract and safe HTML, not the policy arithmetic. A standalone question such as “Has Vendor X had incidents, and how has spend changed?” lets Claude chain the gateway's read-only tools without an assessment or memo. Assessments still require the protected image, deny-by-default egress and verified credential masking; see the [deployment runbook](docs/deployment.md).
+In the current source, Claude loads the assessment skill on demand, requests vendor facts and policy through scoped tools, and computes the decision and cited justification in the sandbox. Before publishing, the host checks the output contract, evidence quotes and HTML safety. It does not independently recompute the scores; the reference scorer is used offline. A standalone question such as “Has Vendor X had incidents, and how has spend changed?” lets Claude chain the gateway's read-only tools without an assessment or memo. Assessments still require the protected image, deny-by-default egress and verified credential masking; see the [deployment runbook](docs/deployment.md).
+
+## Architecture
+
+![Foundry hosts the Responses adapter and Claude Code agent loop in a per-session container. The host mediates MCP and Search access, and generated Python runs in a restricted Bash sandbox.](docs/foundry-runtime-overview.svg)
+
+[High-resolution PNG (7,920 × 3,840)](docs/foundry-runtime-overview-8k.png) · [Architecture and trust boundaries](docs/architecture.md#runtime-and-trust-boundaries)
 
 ## Code layout
 
@@ -39,6 +45,10 @@ Set `TPRM_REPORT_HOST` to the approved Azure Container Apps viewer base URL to p
 
 The vendor MCP gateway is built for anonymous access, so set `TPRM_MCP_AUTH=anonymous` locally and in hosted deployments; `entra` with a scope is still supported and is the default when unset. Anyone who can reach an anonymous gateway can read its data, so use it with demo data only.
 
-See the [functional specification](docs/functional-spec.md), [architecture](docs/architecture.md), [acceptance cases](docs/acceptance.md), and [engineering log](docs/engineering-log.md).
+See the [functional specification](docs/functional-spec.md), [acceptance cases](docs/acceptance.md), and [engineering log](docs/engineering-log.md).
 
 The policy index contains searchable text chunks from a pinned upstream revision, not embeddings. To create the dedicated index on another Entra-enabled Search service, set `TPRM_SEARCH_ENDPOINT` and run `scripts\index_policies.py` with the project environment and `PYTHONPATH` above. The script refuses to overwrite an existing index and verifies every uploaded chunk.
+
+## License
+
+Original code and documentation in this repository are licensed under the [MIT License](LICENSE). This does not relicense third-party material, including policies retrieved from the upstream vendor-risk repository.
