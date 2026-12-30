@@ -61,7 +61,7 @@ def earlier_turns(items) -> list[dict]:
             text = "[pasted evidence omitted]"
         if text:
             turns.append({"role": role, "text": text[:1_500]})
-    return turns[-6:]
+    return turns[-20:]
 
 
 async def respond(text: str, earlier: tuple = ()) -> str:
@@ -159,7 +159,7 @@ async def answer_turn(context, cancellation_signal, turns: list[TokenUsage | Non
         answer = f"**Request not completed.** {exc}"
     except HarnessError as exc:
         logger.warning("TPRM operation blocked by the Claude harness")
-        answer = f"**Assessment not completed.** {exc} No verdict was issued."
+        answer = f"**Request not completed.** {exc} No verdict was issued."
     except (ValueError, AzureError, ClaudeSDKError, OSError) as exc:
         logger.warning("TPRM operation failed (%s)", type(exc).__name__)
         answer = "**Operation not completed.** Check the input, session files and service configuration. No verdict was issued."
