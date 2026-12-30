@@ -21,7 +21,7 @@ A short first Claude session (intake) identifies the request, the vendor and the
 | 5. Check the output | Reads files and looks at the three charts | Our `read_file` and `inspect_figure` tools |
 | 6. Finish | Calls `finish`, and corrects the work if it is rejected | The adapter checks the result and the HTML report |
 
-After the loop ends, the **adapter, not Claude Code**, saves the report to the Foundry session. If a viewer is configured, it also sends the HTML to that **Azure Container Apps** app and returns the link. The app is already running; nothing is deployed for each report.
+After the loop ends, the **adapter, not Claude Code**, lays out the validated result as the delivered report ([`presentation`](../src/tprm/presentation/report.py), a fixed template with no model call) and saves it to the Foundry session. If a viewer is configured, it also sends the HTML to that **Azure Container Apps** app and returns the link. The app is already running; nothing is deployed for each report. If the template cannot render, the validated plain report is delivered instead.
 
 Questions about vendor records follow a shorter loop: Claude picks and chains read-only MCP tools, with no skill, code or report.
 

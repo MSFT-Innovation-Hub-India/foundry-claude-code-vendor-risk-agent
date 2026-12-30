@@ -13,6 +13,7 @@ from connectors import gateway_config
 from connectors.report_viewer import publish_report
 from errors import HarnessError, SourceError
 from parsing import Request
+from presentation.report import present
 from runtime.claude import dynamic_token, run_dynamic
 from runtime.workspace import Workspace
 from tools.assessment_sources import AssessmentSources
@@ -71,6 +72,7 @@ async def assessment(req: Request, workspace: Workspace, credential, endpoint: s
             if sources.failure is not None:
                 raise sources.failure
             raise
+    html = present(html, result, sources.facts, sources.policy, text, as_of, anomaly)
     return await deliver(workspace, result, anomaly, html)
 
 

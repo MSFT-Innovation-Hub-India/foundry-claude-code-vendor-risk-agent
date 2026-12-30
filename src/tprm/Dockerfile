@@ -6,6 +6,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY *.py ./
 COPY connectors ./connectors
+COPY presentation ./presentation
 COPY runtime ./runtime
 COPY skills ./skills
 COPY tools ./tools

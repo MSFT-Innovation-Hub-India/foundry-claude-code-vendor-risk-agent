@@ -1,6 +1,7 @@
 import asyncio
 import base64
 from datetime import date
+import hashlib
 import io
 import json
 import os
@@ -32,6 +33,7 @@ from evals.reference_scorer.compare import validate_result
 from evals.reference_scorer.risk import CONTROLS, assess
 from main import earlier_turns, handler, respond, respond_to_input
 from parsing import InputError, Request, parse
+from presentation.report import present
 from runtime.claude import _claude_effort, dynamic_token, run_dynamic
 from runtime.telemetry import ClaudeTelemetry, response_usage, total_usage
 from runtime.workspace import Workspace
@@ -425,6 +427,7 @@ class DynamicHarnessTests(unittest.IsolatedAsyncioTestCase):
             saved = list(Path(path).glob("report-*.html"))[0].read_text(encoding="utf-8")
             self.assertIn('Content-Security-Policy', saved)
             self.assertIn("<h1>Example Vendor</h1>", saved)
+            self.assertIn("How the rating was reached", saved)
             facts.assert_awaited_once()
             dynamic.assert_awaited_once()
 
@@ -462,6 +465,51 @@ class DynamicHarnessTests(unittest.IsolatedAsyncioTestCase):
                                "https://example.services.ai.azure.com/api/projects/demo", "claude-sonnet-5")
             dynamic.assert_awaited_once()
             self.assertEqual(list(Path(path).iterdir()), [])
+
+
+class PresentationTests(unittest.TestCase):
+    PLAIN = ("<html><head><title>m</title></head><body><main><h2>Snapshot</h2><table><tr><td>D1.1</td><td>No</td>"
+             "<td>q</td></tr></table><h2>Caveats</h2><p>Read &lt;script&gt;x&lt;/script&gt; as text.</p>"
+             "</main></body></html>")
+
+    def test_designed_report_escapes_text_and_allows_only_its_own_stylesheet(self):
+        row = {"id": "D1.1", "answer": "No", "evidence": '<img src=x onerror="a">', "hard_stop": True}
+        result = {"vendor": "<script>v</script>", "recommendation": "Reject", "inherent": "High",
+                  "inherent_points": 8, "residual": "Critical", "effectiveness": 0.0,
+                  "effectiveness_band": "Poor", "trend": "No prior assessment", "driver": "<b>d</b>",
+                  "controls": [row], "gaps": [row]}
+        page = present(self.PLAIN, result, {"profile": {"VendorId": 1}}, {}, "", date(2026, 12, 30), False)
+        self.assertIn("How the rating was reached", page)
+        for unsafe in ("<script", "<img", "<b>d</b>", " style="):
+            self.assertNotIn(unsafe, page)
+        css = re.search(r"<style>(.*)</style>", page, re.S)[1]
+        digest = base64.b64encode(hashlib.sha256(css.encode("utf-8")).digest()).decode("ascii")
+        self.assertIn(f"style-src 'sha256-{digest}'", page)
+        # The agent's caveats are carried over; its copy of the control table and that empty heading are not.
+        notes = page.split('id="analysis"')[1]
+        self.assertIn("<h3>Caveats</h3>", notes)
+        self.assertNotIn("Snapshot", notes)
+
+    def test_quoted_table_row_shows_only_the_vendors_note(self):
+        row = {"id": "D1.2", "answer": "No", "hard_stop": True,
+               "evidence": "MFA on **admin** access | No | Rollout planned."}
+        result = {"vendor": "V", "recommendation": "Reject", "inherent": "High", "inherent_points": 8,
+                  "residual": "High", "effectiveness": 0.0, "effectiveness_band": "Poor", "trend": "Unchanged",
+                  "driver": "d", "controls": [row], "gaps": [row]}
+        page = present(self.PLAIN, result, {"profile": {}}, {}, "", date(2026, 12, 30), False)
+        self.assertIn('<td class="quote">Rollout planned.</td>', page)
+        self.assertNotIn("MFA on", page)
+        self.assertNotIn("<th>Due</th>", page)
+        for dates in ("<ul><li>D1.2: close the gap, due before onboarding.</li></ul>",
+                      "<table><tr><th>Gap</th><th>Due date</th></tr>"
+                      "<tr><td>D1.2 (Access)</td><td>before onboarding</td></tr></table>"):
+            with self.subTest(dates=dates[:8]):
+                dated = present(self.PLAIN.replace("</main>", dates + "</main>"), result, {"profile": {}}, {}, "",
+                                date(2026, 12, 30), False)
+                self.assertIn("<td>before onboarding</td></tr>", dated.split('id="charts"')[0])
+
+    def test_report_that_cannot_be_designed_is_delivered_as_validated(self):
+        self.assertEqual(present(self.PLAIN, {}, None, {}, "", date(2026, 12, 30), False), self.PLAIN)
 
 
 class TelemetryTests(unittest.IsolatedAsyncioTestCase):

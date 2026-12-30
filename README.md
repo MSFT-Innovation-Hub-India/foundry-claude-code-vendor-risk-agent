@@ -8,15 +8,20 @@ More detail: [architecture](docs/architecture.md) · [high-resolution diagram](d
 
 ## Sample output
 
-**[Vendor Risk Memo: Acme Analytics](docs/samples/vendor-risk-memo-acme-analytics.pdf)** (PDF, 4 pages) is the result of one full assessment of a synthetic vendor. It shows:
+[![Top of the report: a red Reject verdict for Acme Analytics, the main reason, and tiles for residual risk, inherent risk, control effectiveness, open gaps and trend.](docs/images/report-preview.png)](docs/samples/vendor-risk-memo-acme-analytics.pdf)
 
-- the recommendation (**Reject**) and inherent and residual risk (**Critical**)
-- three charts written by the agent's own program
-- each mandatory control, with the vendor's answer quoted as evidence
-- history adjustments, remediation conditions and caveats
-- the decision justification, with policy references
+**[Vendor Risk Memo: Acme Analytics](docs/samples/vendor-risk-memo-acme-analytics.pdf)** (PDF, 5 pages) is the result of one full assessment of a synthetic vendor. It shows:
 
-The agent delivers this report as HTML; this copy was printed to PDF, with the page footer link removed and two charts resized to fit.
+- the verdict, main reason and key figures on the first screen
+- how inherent risk, controls and history led to the rating, with policy references
+- an action list, hard stops first
+- three charts, and every mandatory control with the vendor's answer quoted
+- the vendor's record: contract, incidents, SLA breaches and spend
+- the agent's own written notes
+
+**How it is made:** Claude writes and runs the analysis in the sandbox. After the host has validated it, a fixed template ([`src/tprm/presentation`](src/tprm/presentation/report.py)) lays it out. The template takes figures from the validated results and vendor records, escapes all text, and uses no model call.
+
+The agent delivers this report as a web page; this copy was printed to PDF.
 
 ## The steps
 
@@ -415,6 +420,7 @@ If the agent's traffic is set to a specific version, `azd deploy` creates the ne
 | `src\tprm\connectors` | MCP, policy search and report viewer clients |
 | `src\tprm\runtime` | Claude Code process and session storage |
 | `src\tprm\validation` | Checks on model output |
+| `src\tprm\presentation` | Lays out the validated assessment as the delivered report |
 | `azure.yaml`, `infra` | `azd` deployment: agent definition, registry and allow-list |
 | `scripts` | Policy indexing, command-line client, memo evaluation |
 | `evals`, `tests` | Offline evaluation and tests |
