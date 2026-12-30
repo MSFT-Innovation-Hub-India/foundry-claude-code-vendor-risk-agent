@@ -18,7 +18,8 @@ from openpyxl import Workbook
 from PIL import Image
 
 from claude_agent_sdk import (
-    AssistantMessage, ResultMessage, ToolResultBlock, ToolUseBlock, UserMessage, create_sdk_mcp_server,
+    AssistantMessage, ResultMessage, StreamEvent, TextBlock, ToolResultBlock, ToolUseBlock, UserMessage,
+    create_sdk_mcp_server,
 )
 from mcp.types import CallToolRequest, CallToolRequestParams
 from opentelemetry.trace import StatusCode
@@ -523,6 +524,82 @@ class TelemetryTests(unittest.IsolatedAsyncioTestCase):
         for span in children:
             self.assertNotIn("private fixture", repr((span.name, span.attributes, span.events)))
 
+    def model_call(self, message_id, tokens, output, blocks):
+        usage = {"input_tokens": tokens, "output_tokens": 1}  # AssistantMessage reports a partial output count.
+        return [
+            StreamEvent("u", "s", {"type": "message_start", "message": {"id": message_id, "usage": usage}}),
+            AssistantMessage(content=blocks, model="claude-sonnet-5", message_id=message_id, usage=usage),
+            StreamEvent("u", "s", {"type": "message_delta", "usage": {"output_tokens": output}}),
+            StreamEvent("u", "s", {"type": "message_stop"}),
+        ]
+
+    async def traced_turn(self, total_output, secret="Bearer abcdefghijklmnopqrstuvwxyz"):
+        async def read_input():
+            return [{"type": "message", "role": "user", "content": [{"type": "input_text", "text": "assess Acme"}]}]
+
+        async def history():
+            return []
+
+        async def respond_with_sdk_events(_text, _earlier):
+            turn = ClaudeTelemetry("claude-sonnet-5", ["Bash"], "be careful")
+            turn.query("the prompt")
+            for message in [
+                *self.model_call("m1", 10, 20, [ToolUseBlock("id1", "Bash", {"command": f"echo {secret}"})]),
+                UserMessage(content=[ToolResultBlock("id1", [{"type": "text", "text": "x" * 40_000},
+                                                             {"type": "image", "data": "QUJD"}])]),
+                *self.model_call("m2", 30, 40, [TextBlock("data:image/png;base64,QUJD done")]),
+                ResultMessage("success", 1, 1, False, 1, "fixture",
+                              usage={"input_tokens": 40, "output_tokens": total_output}),
+            ]:
+                turn.observe(message)
+            turn.close()
+            return "final reply"
+
+        context = SimpleNamespace(response_id="resp_test", shutdown=asyncio.Event(),
+                                  get_input_items=read_input, get_history=history)
+        with patch("main.respond", side_effect=respond_with_sdk_events):
+            response = await handler({"model": "fixture"}, context, asyncio.Event())
+            [event async for event in response]
+        spans = self.exporter.get_finished_spans()
+        return {kind: [span for span in spans if span.attributes["gen_ai.operation.name"] == kind]
+                for kind in ("chat", "execute_tool", "invoke_agent")}
+
+    async def test_each_model_call_has_its_own_usage_and_no_content_by_default(self):
+        with patch.dict(os.environ, {"TPRM_TRACE_CONTENT": ""}):
+            spans = await self.traced_turn(total_output=60)
+        self.assertEqual([(span.attributes["gen_ai.usage.input_tokens"], span.attributes["gen_ai.usage.output_tokens"])
+                          for span in spans["chat"]], [(10, 20), (30, 40)])
+        self.assertEqual(spans["invoke_agent"], [])
+        exported = repr([dict(span.attributes) for group in spans.values() for span in group])
+        for private in ("assess Acme", "the prompt", "be careful", "echo", "xxxx", "done", "final reply"):
+            self.assertNotIn(private, exported)
+
+    async def test_mismatched_call_usage_reports_only_the_turn_total(self):
+        spans = await self.traced_turn(total_output=99)
+        self.assertNotIn("gen_ai.usage.output_tokens", spans["chat"][0].attributes)
+        self.assertEqual(spans["chat"][1].attributes["gen_ai.usage.output_tokens"], 99)
+
+    async def test_enabled_content_is_recorded_redacted_and_bounded(self):
+        with patch.dict(os.environ, {"TPRM_TRACE_CONTENT": "1"}):
+            spans = await self.traced_turn(total_output=60)
+        agent = spans["invoke_agent"][0]
+        self.assertIn("assess Acme", agent.attributes["gen_ai.input.messages"])
+        self.assertIn("final reply", agent.attributes["gen_ai.output.messages"])
+        first, second = spans["chat"]
+        self.assertEqual(first.parent, agent.context)
+        self.assertIn("be careful", first.attributes["gen_ai.system_instructions"])
+        self.assertIn("the prompt", first.attributes["gen_ai.input.messages"])
+        self.assertEqual(json.loads(second.attributes["gen_ai.input.messages"])[0]["role"], "tool")
+        self.assertIn("[inline data omitted] done", second.attributes["gen_ai.output.messages"])
+        tool = spans["execute_tool"][0]
+        self.assertIn("echo [redacted]", tool.attributes["gen_ai.tool.call.arguments"])
+        result = tool.attributes["gen_ai.tool.call.result"]
+        self.assertIn("characters omitted", result)
+        self.assertLess(len(result), 33_000)
+        exported = repr([dict(span.attributes) for group in spans.values() for span in group])
+        self.assertNotIn("abcdefghijklmnop", exported)
+        self.assertNotIn("QUJD", exported)
+
     def test_interrupted_turn_closes_unfinished_tool_without_reporting_partial_totals(self):
         turns = []
         scope = response_usage.set(turns)
@@ -860,7 +937,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(list(Path(path).iterdir()), [])
 
     async def test_harness_failure_explains_why_no_verdict_was_issued(self):
-        context = type("Context", (), {"shutdown": asyncio.Event()})()
+        context = type("Context", (), {"shutdown": asyncio.Event(), "response_id": "resp_test"})()
         cancellation = asyncio.Event()
         with patch("main.respond_to_input", new_callable=AsyncMock,
                    side_effect=HarnessError("Dynamic assessment exceeded the turn deadline.")), patch(

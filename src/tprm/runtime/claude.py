@@ -12,7 +12,7 @@ import tempfile
 
 from azure.core.credentials_async import AsyncTokenCredential
 from claude_agent_sdk import (
-    AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, HookMatcher, ResultMessage, SystemMessage,
+    AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, HookMatcher, ResultMessage, StreamEvent, SystemMessage,
     ToolResultBlock, ToolUseBlock, UserMessage, create_sdk_mcp_server,
 )
 
@@ -91,13 +91,14 @@ async def run(
             permission_mode="dontAsk", mcp_servers={"tprm": server},
             allowed_tools=[f"mcp__tprm__{tool.name}" for tool in tools],
             max_turns=max_turns, system_prompt=instructions, stderr=lambda _: None,
-            effort=_claude_effort(),
+            effort=_claude_effort(), include_partial_messages=True,
         )
         logging_scope = _dynamic_logging.set(True)
-        telemetry = ClaudeTelemetry(deployment, options.allowed_tools)
+        telemetry = ClaudeTelemetry(deployment, options.allowed_tools, instructions)
         try:
             async with asyncio.timeout(110), ClaudeSDKClient(options=options) as client:
                 await client.query(prompt)
+                telemetry.query(prompt)
                 async for message in client.receive_response():
                     telemetry.observe(message)
                     if isinstance(message, ResultMessage) and not message.is_error and on_tool():
@@ -182,19 +183,23 @@ async def run_dynamic(*, root: Path, credential: AsyncTokenCredential, endpoint:
         allowed_tools=[f"mcp__tprm__{item.name}" for item in tools],
         max_turns=60, system_prompt=instructions, stderr=lambda _: None,
         hooks={"PreToolUse": [HookMatcher(matcher="Bash", hooks=[sandbox.guard])]},
-        effort=_claude_effort(),
+        effort=_claude_effort(), include_partial_messages=True,
     )
     logging_scope = _dynamic_logging.set(True)
-    telemetry = ClaudeTelemetry(deployment, ["Bash", *options.allowed_tools])
+    telemetry = ClaudeTelemetry(deployment, ["Bash", *options.allowed_tools], instructions)
+    prompt = "Complete the requested vendor assessment using the available tools."
     last_system = None
     bash_calls: set[str] = set()
     try:
         async with asyncio.timeout(900), ClaudeSDKClient(options=options) as client:
             _logger.info("Dynamic assessment: SDK connected")
-            await client.query("Complete the requested vendor assessment using the available tools.")
+            await client.query(prompt)
+            telemetry.query(prompt)
             _logger.info("Dynamic assessment: query submitted")
             async for message in client.receive_response():
                 telemetry.observe(message)
+                if isinstance(message, StreamEvent):
+                    continue
                 if isinstance(message, SystemMessage):
                     subtype = message.subtype if message.subtype in {
                         "init", "status", "api_retry", "compact_boundary", "hook_started",

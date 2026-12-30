@@ -43,3 +43,5 @@ services:
       TPRM_SEARCH_ENDPOINT: ${TPRM_SEARCH_ENDPOINT}
       TPRM_SEARCH_INDEX: ${TPRM_SEARCH_INDEX}
       TPRM_REPORT_HOST: ${TPRM_REPORT_HOST}
+      # '1' records prompts, tool arguments and results in traces. Dev and staging with synthetic data only.
+      TPRM_TRACE_CONTENT: ${TPRM_TRACE_CONTENT}

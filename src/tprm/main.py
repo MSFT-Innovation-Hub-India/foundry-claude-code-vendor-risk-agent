@@ -17,7 +17,7 @@ from claude_agent_sdk import ClaudeSDKError
 from connectors import project_url
 from errors import HarnessError, InputError, SourceError
 from parsing import parse
-from runtime.telemetry import TokenUsage, response_usage, total_usage
+from runtime.telemetry import TokenUsage, agent_turn, record_reply, record_request, response_usage, total_usage
 from runtime.workspace import REPORT_NAME, Workspace
 from workflows import safe_markdown
 from workflows.assessment import assessment
@@ -121,14 +121,25 @@ async def respond_to_input(context) -> str:
                 "This chat cannot process message attachments directly. Paste the questionnaire "
                 "or upload it to the agent's session files and reference its filename."
             )
-        return await respond("\n".join(part.get("text", "") for part in parts),
-                             earlier_turns(await context.get_history()))
+        text = "\n".join(part.get("text", "") for part in parts)
+        record_request(text)
+        return await respond(text, earlier_turns(await context.get_history()))
     raise InputError("Send a user message to request an assessment.")
 
 
 @app.response_handler
 async def handler(request, context, cancellation_signal):
     turns: list[TokenUsage | None] = []
+    with agent_turn(context.response_id):
+        answer = await answer_turn(context, cancellation_signal, turns)
+        record_reply(answer)
+    usage = total_usage(turns)
+    if usage is None:
+        return TextResponse(context, request, text=answer)
+    return response_with_usage(context.response_id, request, answer, usage)
+
+
+async def answer_turn(context, cancellation_signal, turns: list[TokenUsage | None]) -> str:
     scope = response_usage.set(turns)
     try:
         work = asyncio.create_task(respond_to_input(context))
@@ -157,10 +168,7 @@ async def handler(request, context, cancellation_signal):
             if not task.done():
                 task.cancel()
         await asyncio.gather(work, stop, shutdown, return_exceptions=True)
-    usage = total_usage(turns)
-    if usage is None:
-        return TextResponse(context, request, text=answer)
-    return response_with_usage(context.response_id, request, answer, usage)
+    return answer
 
 
 async def response_with_usage(response_id: str, request: CreateResponse, answer: str, usage: ResponseUsage):

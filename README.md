@@ -83,6 +83,7 @@ Open `.env` and replace every `<placeholder>`. Git ignores this file. The only s
 | `TPRM_CLAUDE_EFFORT` | `low` (faster) | Deploy |
 | `TPRM_APPINSIGHTS_RESOURCE_ID` | `/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/Microsoft.Insights/components/<app-insights-name>` | Tracing (optional) |
 | `TPRM_REPORT_HOST` | `https://<report-app>.<environment-id>.<region>.azurecontainerapps.io` | Public report link (optional) |
+| `TPRM_TRACE_CONTENT` | `1` records [message content in traces](#record-message-content-dev-and-staging-only) | Dev and staging (optional) |
 
 No API keys are needed. The model endpoint is worked out from the project endpoint.
 
@@ -218,13 +219,37 @@ azd env new tprm
 azd env set --file .env
 ```
 
-`azd` keeps its own copy in a `.azure` folder (git-ignored). After editing `.env`, run `azd env set --file .env` again.
+#### Where `azd` gets the values
+
+`azd` does **not** read your `.env` when it deploys. `azd env set` copies it into a file that `azd` owns:
+
+```
+.env  →  azd env set --file .env  →  .azure\tprm\.env  →  ${...} in azure.yaml
+```
+
+| In [`azure.yaml`](azure.yaml) | Value comes from |
+|---|---|
+| `${TPRM_MCP_URL}` and other `${...}` | The same name in `.azure\tprm\.env`. Empty if it is not there |
+| `'1'` and other fixed values | `azure.yaml` itself |
+
+- `tprm` is the current `azd` environment, recorded in `.azure\config.json`. If you have several, switch with `azd env select <name>`.
+- `azd provision` adds its own results, such as the registry address, to the same file.
+- To see what `azd` will use, run `azd env get-values`.
+- The `.azure` folder is git-ignored.
+
+**Changed a setting later?** The running agent does not change until you deploy again:
+
+```powershell
+azd env set --file .env
+azd provision   # needed if a URL, search index or Application Insights setting changed
+azd deploy
+```
 
 ### 5.2 Create the registry and allow-list
 
 First, edit [`azure.yaml`](azure.yaml): in `raiPolicyName`, replace `<subscription-id>`, `<resource-group>` and `<foundry-resource>` with your values (`azd` cannot fill these in). Do this once and keep the edit on your machine. Don't commit it, because it contains your subscription ID.
 
-Every `${...}` value in `azure.yaml` comes from your `azd` environment, so leave those as they are.
+Leave the `${...}` values as they are: `azd` fills them in, as described above.
 
 ```powershell
 azd provision
@@ -309,7 +334,7 @@ python scripts\demo.py --endpoint $env:AZURE_AI_PROJECT_ENDPOINT --agent tprm-cl
 
 ## 6. Turn on tracing
 
-Traces use OpenTelemetry (OTEL). They show model calls, tool calls, timings and token counts, but not prompts or vendor data.
+Traces use OpenTelemetry (OTEL). They show model calls, tool calls, timings and token counts. They leave out prompts and vendor data unless you [turn content on](#record-message-content-dev-and-staging-only).
 
 ### Local runs: view traces in VS Code
 
@@ -333,6 +358,25 @@ Traces use OpenTelemetry (OTEL). They show model calls, tool calls, timings and 
 3. Start a new chat, then open the agent's **Traces** tab.
 
 Do not set `APPLICATIONINSIGHTS_CONNECTION_STRING` yourself. Foundry supplies it.
+
+### Record message content (dev and staging only)
+
+By default, traces hold no prompts or vendor data. To check accuracy, turn content on:
+
+1. Add `TPRM_TRACE_CONTENT=1` to `.env`.
+2. Run `azd env set --file .env`, then `azd deploy`.
+
+Traces then also show:
+
+- your request and the agent's reply, on the `invoke_agent tprm-claude` span (the **User view** tab [shows something else](docs/telemetry.md#5-user-view))
+- the system instructions, and each model call's new input and output
+- every tool call's arguments and result
+
+Anyone who can read Application Insights can read this content, so use synthetic data only. Long values are cut off, and text that looks like a token is redacted. Redaction is a safety net, not a guarantee.
+
+To turn it off, **leave the line in `.env` with no value** (`TPRM_TRACE_CONTENT=`), then repeat step 2. Deleting the line leaves the old value in `azd`. Use a separate Application Insights resource for production.
+
+If the agent's traffic is set to a specific version, `azd deploy` creates the new version but leaves traffic where it was. Switch it in the Foundry portal.
 
 ## If something goes wrong
 
@@ -363,7 +407,7 @@ Do not set `APPLICATIONINSIGHTS_CONNECTION_STRING` yourself. Foundry supplies it
 | `scripts` | Policy indexing, command-line client, memo evaluation |
 | `evals`, `tests` | Offline evaluation and tests |
 
-Further reading: [deployment and verification notes](docs/deployment.md) · [functional specification](docs/functional-spec.md) · [acceptance cases](docs/acceptance.md) · [engineering log](docs/engineering-log.md)
+Further reading: [telemetry and evaluations](docs/telemetry.md) · [deployment and verification notes](docs/deployment.md) · [functional specification](docs/functional-spec.md) · [acceptance cases](docs/acceptance.md) · [engineering log](docs/engineering-log.md)
 
 ## License
 

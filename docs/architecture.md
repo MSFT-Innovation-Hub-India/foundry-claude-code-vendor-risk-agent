@@ -36,7 +36,7 @@ Foundry does not run the agent loop's logic, but it provides more than compute:
 - the Responses endpoint, Microsoft Entra authentication and version routing
 - the Claude model deployments the loop calls
 - the agent's identity and outbound network rules
-- the trace viewer (our code records the model and tool spans)
+- the trace viewer (our code records the model and tool spans; message content only when `TPRM_TRACE_CONTENT=1`)
 
 There are two layers of isolation. **Foundry** isolates each session's container. Inside it, the **Claude Code sandbox** (using `bubblewrap`, installed in our image) further restricts the generated program. See [Image, processes and sandboxes](#image-processes-and-sandboxes-what-to-remember) for the details.
 
