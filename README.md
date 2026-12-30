@@ -6,6 +6,18 @@ A **Foundry Hosted Agent** that reviews vendor security questionnaires. Claude C
 
 More detail: [architecture](docs/architecture.md) · [high-resolution diagram](docs/foundry-runtime-overview-8k.png)
 
+## Sample output
+
+**[Vendor Risk Memo: Acme Analytics](docs/samples/vendor-risk-memo-acme-analytics.pdf)** (PDF, 4 pages) is the result of one full assessment of a synthetic vendor. It shows:
+
+- the recommendation (**Reject**) and inherent and residual risk (**Critical**)
+- three charts written by the agent's own program
+- each mandatory control, with the vendor's answer quoted as evidence
+- history adjustments, remediation conditions and caveats
+- the decision justification, with policy references
+
+The agent delivers this report as HTML; this copy was printed to PDF, with the page footer link removed and two charts resized to fit.
+
 ## The steps
 
 | Step | What you get |
