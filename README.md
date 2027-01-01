@@ -6,6 +6,14 @@ A **Foundry Hosted Agent** that reviews vendor security questionnaires. Claude C
 
 More detail: [architecture](docs/architecture.md) · [high-resolution diagram](docs/foundry-runtime-overview-8k.png)
 
+## Video demos
+
+| Vendor assessment flow | Assessment reports and telemetry |
+|---|---|
+| [![Watch the vendor assessment flow](https://img.youtube.com/vi/yhsbXEbTnmA/hqdefault.jpg)](https://youtu.be/yhsbXEbTnmA) | [![Watch the assessment reports and telemetry review](https://img.youtube.com/vi/_SXOhoALtvY/hqdefault.jpg)](https://youtu.be/_SXOhoALtvY) |
+| **Developing the agent in VS Code: Part 1** | **Developing the agent in VS Code: Part 2** |
+| [![Watch agent development in VS Code, part 1](https://img.youtube.com/vi/aUIP3paZ8Vo/hqdefault.jpg)](https://youtu.be/aUIP3paZ8Vo) | [![Watch agent development in VS Code, part 2](https://img.youtube.com/vi/1-v4Lev6Osw/hqdefault.jpg)](https://youtu.be/1-v4Lev6Osw) |
+
 ## Sample output
 
 [![Top of the report: a red Reject verdict for Acme Analytics, the main reason, and tiles for residual risk, inherent risk, control effectiveness, open gaps and trend.](docs/images/report-preview.png)](docs/samples/vendor-risk-memo-acme-analytics.pdf)
